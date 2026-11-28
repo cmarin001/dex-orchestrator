@@ -1,0 +1,41 @@
+[
+  {
+    "mint": "A9NXJnb6uH7mSgmNFsDbRfZCqG6sz8g6HiDJ8yLaVAkc",
+    "rpcSlot": 475063991,
+    "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "mintAuthorityPresent": false,
+    "freezeAuthorityPresent": false,
+    "extensions": [
+      "metadataPointer",
+      "tokenMetadata"
+    ],
+    "rugcheckScore": 1,
+    "rugcheckRugged": false,
+    "reportedTop10Pct": 100
+  },
+  {
+    "mint": "HnRPNwcYZFhsuRg5ChqdBEUR7DLx1XrGXdYkuSBqpump",
+    "rpcSlot": 475063992,
+    "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "mintAuthorityPresent": false,
+    "freezeAuthorityPresent": false,
+    "extensions": [
+      "metadataPointer",
+      "tokenMetadata"
+    ],
+    "rugcheckScore": 1,
+    "rugcheckRugged": false,
+    "reportedTop10Pct": 25.11616
+  },
+  {
+    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+    "rpcSlot": 475063991,
+    "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "mintAuthorityPresent": false,
+    "freezeAuthorityPresent": false,
+    "extensions": [],
+    "rugcheckScore": 58,
+    "rugcheckRugged": false,
+    "reportedTop10Pct": 87.74703
+  }
+]

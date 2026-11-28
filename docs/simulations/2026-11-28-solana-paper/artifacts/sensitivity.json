@@ -1,0 +1,286 @@
+{
+  "quotePairs": [
+    {
+      "index": 1,
+      "entryLamports": 10000000,
+      "exitLamports": 9746665,
+      "exitError": null,
+      "elapsedSeconds": 3.022764
+    },
+    {
+      "index": 2,
+      "entryLamports": 10000000,
+      "exitLamports": null,
+      "exitError": "NO_ROUTES_FOUND",
+      "elapsedSeconds": 2.982363
+    },
+    {
+      "index": 3,
+      "entryLamports": 10000000,
+      "exitLamports": 9640371,
+      "exitError": null,
+      "elapsedSeconds": 2.969345
+    },
+    {
+      "index": 4,
+      "entryLamports": 10000000,
+      "exitLamports": 9931641,
+      "exitError": null,
+      "elapsedSeconds": 2.980518
+    },
+    {
+      "index": 5,
+      "entryLamports": 10000000,
+      "exitLamports": 9781063,
+      "exitError": null,
+      "elapsedSeconds": 3.191355
+    },
+    {
+      "index": 6,
+      "entryLamports": 10000000,
+      "exitLamports": 9991974,
+      "exitError": null,
+      "elapsedSeconds": 3.20066
+    }
+  ],
+  "referencePairIndex": 4,
+  "observedRoundTripRatio": 0.9931641,
+  "modeledBaseFeeLamportsPerLeg": 5000,
+  "observedAtaRentLamports": 1488440,
+  "priorityAndIncrementalSlippageStressAreAssumed": true,
+  "rows": [
+    {
+      "notionalLamports": 1000000,
+      "priorityLamportsPerLeg": 0,
+      "incrementalSlippageBpsPerSide": 0,
+      "minimumPriceMoveBps": 169.51780677533668,
+      "netIfPriceRises1PctLamports": -6904,
+      "netIfPriceFalls50PctLamports": -513417
+    },
+    {
+      "notionalLamports": 1000000,
+      "priorityLamportsPerLeg": 0,
+      "incrementalSlippageBpsPerSide": 50,
+      "minimumPriceMoveBps": 271.9808154090408,
+      "netIfPriceRises1PctLamports": -16910,
+      "netIfPriceFalls50PctLamports": -518371
+    },
+    {
+      "notionalLamports": 1000000,
+      "priorityLamportsPerLeg": 0,
+      "incrementalSlippageBpsPerSide": 200,
+      "minimumPriceMoveBps": 588.8357005157618,
+      "netIfPriceRises1PctLamports": -46626,
+      "netIfPriceFalls50PctLamports": -533082
+    },
+    {
+      "notionalLamports": 10000000,
+      "priorityLamportsPerLeg": 0,
+      "incrementalSlippageBpsPerSide": 0,
+      "minimumPriceMoveBps": 78.89834117040584,
+      "netIfPriceRises1PctLamports": 20957,
+      "netIfPriceFalls50PctLamports": -5044179
+    },
+    {
+      "notionalLamports": 10000000,
+      "priorityLamportsPerLeg": 0,
+      "incrementalSlippageBpsPerSide": 50,
+      "minimumPriceMoveBps": 180.44831309351306,
+      "netIfPriceRises1PctLamports": -79101,
+      "netIfPriceFalls50PctLamports": -5093713
+    },
+    {
+      "notionalLamports": 10000000,
+      "priorityLamportsPerLeg": 0,
+      "incrementalSlippageBpsPerSide": 200,
+      "minimumPriceMoveBps": 494.47973882799533,
+      "netIfPriceRises1PctLamports": -376268,
+      "netIfPriceFalls50PctLamports": -5240825
+    },
+    {
+      "notionalLamports": 100000000,
+      "priorityLamportsPerLeg": 0,
+      "incrementalSlippageBpsPerSide": 0,
+      "minimumPriceMoveBps": 69.83639460991454,
+      "netIfPriceRises1PctLamports": 299574,
+      "netIfPriceFalls50PctLamports": -50351795
+    },
+    {
+      "notionalLamports": 100000000,
+      "priorityLamportsPerLeg": 0,
+      "incrementalSlippageBpsPerSide": 50,
+      "minimumPriceMoveBps": 171.2950628619625,
+      "netIfPriceRises1PctLamports": -701013,
+      "netIfPriceFalls50PctLamports": -50847135
+    },
+    {
+      "notionalLamports": 100000000,
+      "priorityLamportsPerLeg": 0,
+      "incrementalSlippageBpsPerSide": 200,
+      "minimumPriceMoveBps": 485.0441426592189,
+      "netIfPriceRises1PctLamports": -3672685,
+      "netIfPriceFalls50PctLamports": -52318259
+    },
+    {
+      "notionalLamports": 1000000,
+      "priorityLamportsPerLeg": 10000,
+      "incrementalSlippageBpsPerSide": 0,
+      "minimumPriceMoveBps": 370.8943970085099,
+      "netIfPriceRises1PctLamports": -26904,
+      "netIfPriceFalls50PctLamports": -533417
+    },
+    {
+      "notionalLamports": 1000000,
+      "priorityLamportsPerLeg": 10000,
+      "incrementalSlippageBpsPerSide": 50,
+      "minimumPriceMoveBps": 475.3863761102095,
+      "netIfPriceRises1PctLamports": -36910,
+      "netIfPriceFalls50PctLamports": -538371
+    },
+    {
+      "notionalLamports": 1000000,
+      "priorityLamportsPerLeg": 10000,
+      "incrementalSlippageBpsPerSide": 200,
+      "minimumPriceMoveBps": 798.5156153774598,
+      "netIfPriceRises1PctLamports": -66626,
+      "netIfPriceFalls50PctLamports": -553082
+    },
+    {
+      "notionalLamports": 10000000,
+      "priorityLamportsPerLeg": 10000,
+      "incrementalSlippageBpsPerSide": 0,
+      "minimumPriceMoveBps": 99.03600019372405,
+      "netIfPriceRises1PctLamports": 957,
+      "netIfPriceFalls50PctLamports": -5064179
+    },
+    {
+      "notionalLamports": 10000000,
+      "priorityLamportsPerLeg": 10000,
+      "incrementalSlippageBpsPerSide": 50,
+      "minimumPriceMoveBps": 200.78886916363058,
+      "netIfPriceRises1PctLamports": -99101,
+      "netIfPriceFalls50PctLamports": -5113713
+    },
+    {
+      "notionalLamports": 10000000,
+      "priorityLamportsPerLeg": 10000,
+      "incrementalSlippageBpsPerSide": 200,
+      "minimumPriceMoveBps": 515.4477303141647,
+      "netIfPriceRises1PctLamports": -396268,
+      "netIfPriceFalls50PctLamports": -5260825
+    },
+    {
+      "notionalLamports": 100000000,
+      "priorityLamportsPerLeg": 10000,
+      "incrementalSlippageBpsPerSide": 0,
+      "minimumPriceMoveBps": 71.85016051224568,
+      "netIfPriceRises1PctLamports": 279574,
+      "netIfPriceFalls50PctLamports": -50371795
+    },
+    {
+      "notionalLamports": 100000000,
+      "priorityLamportsPerLeg": 10000,
+      "incrementalSlippageBpsPerSide": 50,
+      "minimumPriceMoveBps": 173.32911846897224,
+      "netIfPriceRises1PctLamports": -721013,
+      "netIfPriceFalls50PctLamports": -50867135
+    },
+    {
+      "notionalLamports": 100000000,
+      "priorityLamportsPerLeg": 10000,
+      "incrementalSlippageBpsPerSide": 200,
+      "minimumPriceMoveBps": 487.14094180783763,
+      "netIfPriceRises1PctLamports": -3692685,
+      "netIfPriceFalls50PctLamports": -52338259
+    },
+    {
+      "notionalLamports": 1000000,
+      "priorityLamportsPerLeg": 100000,
+      "incrementalSlippageBpsPerSide": 0,
+      "minimumPriceMoveBps": 2183.2837091070846,
+      "netIfPriceRises1PctLamports": -206904,
+      "netIfPriceFalls50PctLamports": -713417
+    },
+    {
+      "notionalLamports": 1000000,
+      "priorityLamportsPerLeg": 100000,
+      "incrementalSlippageBpsPerSide": 50,
+      "minimumPriceMoveBps": 2306.036422420732,
+      "netIfPriceRises1PctLamports": -216910,
+      "netIfPriceFalls50PctLamports": -718371
+    },
+    {
+      "notionalLamports": 1000000,
+      "priorityLamportsPerLeg": 100000,
+      "incrementalSlippageBpsPerSide": 200,
+      "minimumPriceMoveBps": 2685.634849132743,
+      "netIfPriceRises1PctLamports": -246626,
+      "netIfPriceFalls50PctLamports": -733082
+    },
+    {
+      "notionalLamports": 10000000,
+      "priorityLamportsPerLeg": 100000,
+      "incrementalSlippageBpsPerSide": 0,
+      "minimumPriceMoveBps": 280.27493140358126,
+      "netIfPriceRises1PctLamports": -179042,
+      "netIfPriceFalls50PctLamports": -5244179
+    },
+    {
+      "notionalLamports": 10000000,
+      "priorityLamportsPerLeg": 100000,
+      "incrementalSlippageBpsPerSide": 50,
+      "minimumPriceMoveBps": 383.8538737946817,
+      "netIfPriceRises1PctLamports": -279101,
+      "netIfPriceFalls50PctLamports": -5293713
+    },
+    {
+      "notionalLamports": 10000000,
+      "priorityLamportsPerLeg": 100000,
+      "incrementalSlippageBpsPerSide": 200,
+      "minimumPriceMoveBps": 704.1596536896932,
+      "netIfPriceRises1PctLamports": -576268,
+      "netIfPriceFalls50PctLamports": -5440825
+    },
+    {
+      "notionalLamports": 100000000,
+      "priorityLamportsPerLeg": 100000,
+      "incrementalSlippageBpsPerSide": 0,
+      "minimumPriceMoveBps": 89.97405363323053,
+      "netIfPriceRises1PctLamports": 99574,
+      "netIfPriceFalls50PctLamports": -50551795
+    },
+    {
+      "notionalLamports": 100000000,
+      "priorityLamportsPerLeg": 100000,
+      "incrementalSlippageBpsPerSide": 50,
+      "minimumPriceMoveBps": 191.63561893207782,
+      "netIfPriceRises1PctLamports": -901013,
+      "netIfPriceFalls50PctLamports": -51047135
+    },
+    {
+      "notionalLamports": 100000000,
+      "priorityLamportsPerLeg": 100000,
+      "incrementalSlippageBpsPerSide": 200,
+      "minimumPriceMoveBps": 506.01213414539046,
+      "netIfPriceRises1PctLamports": -3872685,
+      "netIfPriceFalls50PctLamports": -52518259
+    }
+  ],
+  "minimums": [
+    {
+      "priorityLamportsPerLeg": 0,
+      "minimumNotionalSolAtGross1Pct": 0.0032302443905997593,
+      "minimumPortfolioSolEquivalentAtOnePctCapExReserves": 0.3230244390599759
+    },
+    {
+      "priorityLamportsPerLeg": 10000,
+      "minimumNotionalSolAtGross1Pct": 0.009690733171799278,
+      "minimumPortfolioSolEquivalentAtOnePctCapExReserves": 0.9690733171799278
+    },
+    {
+      "priorityLamportsPerLeg": 100000,
+      "minimumNotionalSolAtGross1Pct": 0.06783513220259495,
+      "minimumPortfolioSolEquivalentAtOnePctCapExReserves": 6.783513220259495
+    }
+  ]
+}

@@ -1,10 +1,24 @@
 import { poolEvidence } from "../tools/recon-evidence.js";
 import { z } from "zod";
 import type { Handoff } from "../../schemas/common.js";
-import { reconAInput, reconASchema } from "../../schemas/recon-a.js";
+import { reconAInput, reconAMarketRow, reconASchema } from "../../schemas/recon-a.js";
 import type { Fetch } from "../tools/dexscreener.js";
 import { reconAction } from "../tools/recon-action.js";
 import type { CallAgent } from "./call.js";
+import { geckoWatchedPool } from "../tools/geckoterminal.js";
+import { CandidateError } from "../orchestrator/errors.js";
+
+/** Exact-pool observation for a watched target absent from eligible discovery results. */
+export async function reconWatchedPool(identity: Handoff, limits: z.infer<typeof reconAInput>["config"], request: Fetch) {
+  const {liquidity,volume,age,fetchedAt} = await geckoWatchedPool(
+    {chain:identity.chain,token:identity.token,pair:identity.pair},request);
+  if (age<limits.min_age_sec || age>limits.max_age_sec) throw new CandidateError("watched_pool_age_filtered");
+  if (liquidity<limits.min_liquidity_usd) throw new CandidateError("watched_pool_liquidity_filtered");
+  if (volume<limits.min_vol_1h_usd) throw new CandidateError("watched_pool_volume_filtered");
+  return reconAMarketRow.parse({...identity,age_sec:age,liquidity_usd:liquidity,vol_1h_usd:volume,
+    trigger:"new_pair",source:"geckoterminal",discovered_at:fetchedAt,source_fetched_at:fetchedAt,
+    skipped:false,reason:"watched_pool_exact_match"});
+}
 
 export function reconA(call: CallAgent, identity: Handoff, data: z.input<typeof reconAInput>, request: Fetch = fetch) {
   const input = reconAInput.parse(data);

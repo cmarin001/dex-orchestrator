@@ -10,5 +10,6 @@
 | Connect a research agent | [Hermes integration](hermes-integration.md) · [Harness tool policy](harness-tool-policy.md) |
 | Operate or recover a deployment | [Deployment guide](../deploy/README.md) · [Live runbook](live-runbook.md) · [Rollback](rollback.md) · [Secrets](secrets-runbook.md) |
 | Verify tests and evaluate technical debt | [Conformance checks](conformance.md) · [Refactoring report](refactoring-report.md) · [Prioritized technical debt](refactoring-plan.md) |
+| Review capital preservation, fault drills, and trading evidence | [Resilience campaign](resilience/README.md) |
 
 The architecture audit describes the source at its recorded revision. The runtime diagrams trace the implementation and link to its owning code. The engineering reports record validation and limitations for individual changes. Use the active runbooks for operational procedures.

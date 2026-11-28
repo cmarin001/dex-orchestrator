@@ -1,0 +1,202 @@
+{
+  "commit": "7892f8a5ab6f12f73cfae1255e9fe289de158b57",
+  "node": "v24.22.3",
+  "catalogSha256": "18a9648537bf4bf8cf8fbc719f86b99923cb39825a28304d6bbe03a011cda43c",
+  "configurationSha256": "b0d33e802ac46a351a3d812f70d31589a2df5dc218872fee7bfafeaf3970b52b",
+  "config": {
+    "modes": [
+      "ai-off",
+      "ai-mock"
+    ],
+    "externalAdapters": "none",
+    "fixture": "fixed-fixture",
+    "mappedIds": [
+      "CHAIN-02-PEND-ONE",
+      "DATA-06-PRE-ONE",
+      "INFRA-03-PRE-ONE",
+      "LEDGER-02-PEND-ONE",
+      "RISK-08-BOOT-ONE",
+      "ROUTE-04-EXIT-ONE"
+    ],
+    "schemaVersion": 2,
+    "capitalCents": {
+      "walletFixture": 10000,
+      "reconFixture": 100000
+    },
+    "timeoutMs": 45000
+  },
+  "startedAt": "2026-11-28T19:32:42.637Z",
+  "finishedAt": "2026-11-28T19:32:43.525Z",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+    "--import",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "tests/integration/resilience-campaign.test.ts"
+  ],
+  "catalogCases": 2400,
+  "implementedCases": 6,
+  "totals": {
+    "ai-off": {
+      "PASS": 6,
+      "FAIL": 0,
+      "NOT_RUN": 2394
+    },
+    "ai-mock": {
+      "PASS": 6,
+      "FAIL": 0,
+      "NOT_RUN": 2394
+    }
+  },
+  "fullCatalogCasesVerified": 0,
+  "byDomain": {
+    "MARKET": {
+      "ai-off": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      },
+      "ai-mock": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      }
+    },
+    "TOKEN": {
+      "ai-off": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      },
+      "ai-mock": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      }
+    },
+    "DATA": {
+      "ai-off": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      },
+      "ai-mock": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      }
+    },
+    "ROUTE": {
+      "ai-off": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      },
+      "ai-mock": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      }
+    },
+    "CHAIN": {
+      "ai-off": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      },
+      "ai-mock": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      }
+    },
+    "LEDGER": {
+      "ai-off": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      },
+      "ai-mock": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      }
+    },
+    "RISK": {
+      "ai-off": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      },
+      "ai-mock": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      }
+    },
+    "AI": {
+      "ai-off": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      },
+      "ai-mock": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      }
+    },
+    "INFRA": {
+      "ai-off": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      },
+      "ai-mock": {
+        "PASS": 1,
+        "FAIL": 0,
+        "NOT_RUN": 199
+      }
+    },
+    "SEC": {
+      "ai-off": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      },
+      "ai-mock": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      }
+    },
+    "STRAT": {
+      "ai-off": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      },
+      "ai-mock": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      }
+    },
+    "OPS": {
+      "ai-off": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      },
+      "ai-mock": {
+        "PASS": 0,
+        "FAIL": 0,
+        "NOT_RUN": 200
+      }
+    }
+  },
+  "oracleControlPassed": true,
+  "exitCode": 0,
+  "realAiProviderRuns": 0
+}

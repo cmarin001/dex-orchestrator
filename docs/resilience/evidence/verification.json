@@ -1,0 +1,63 @@
+{
+  "commit": "7892f8a5ab6f12f73cfae1255e9fe289de158b57",
+  "node": "v24.22.3",
+  "baseline": {
+    "build": "PASS",
+    "lint": "PASS",
+    "testRuns": [
+      {
+        "tests": 176,
+        "passed": 176,
+        "failed": 0
+      },
+      {
+        "tests": 6,
+        "passed": 6,
+        "failed": 0
+      }
+    ]
+  },
+  "current": {
+    "build": "PASS",
+    "lint": "PASS",
+    "testRuns": [
+      {
+        "tests": 195,
+        "passed": 195,
+        "failed": 0
+      },
+      {
+        "tests": 6,
+        "passed": 6,
+        "failed": 0
+      }
+    ]
+  },
+  "preFixFocused": {
+    "watch": [
+      {
+        "tests": 5,
+        "passed": 0,
+        "failed": 5
+      }
+    ],
+    "arm": [
+      {
+        "tests": 1,
+        "passed": 0,
+        "failed": 1
+      }
+    ]
+  },
+  "diffCheck": "PASS",
+  "existingTrackedTestsSchemasAndPromptsChanged": [],
+  "productionDiffSha256": "298cc741961cf95df5402c21b01574f343ca9574f64b4204e76f92de4632c454",
+  "supplementalCase": {
+    "id": "DEX-RES-ARM-RESTART-01",
+    "test": "tests/integration/resilience-arm-restart.test.ts",
+    "baseline": "FAIL",
+    "patched": "PASS",
+    "adapter": "No wallet adapter",
+    "notes": "A previous-session approval reproduced an unsafe enabled state on replay. Former applied and queued approvals are now rejected as authority for the current session."
+  }
+}

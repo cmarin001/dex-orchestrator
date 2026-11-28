@@ -1,0 +1,420 @@
+[
+  {
+    "stage": "execution_mode",
+    "status": "ok",
+    "gaps": [],
+    "detail": {
+      "mode": "paper",
+      "chain": null,
+      "address": null
+    },
+    "at": "2026-11-28T19:04:12.102Z"
+  },
+  {
+    "stage": "worker_replay",
+    "status": "ok",
+    "gaps": [],
+    "detail": {
+      "position_keys": []
+    },
+    "at": "2026-11-28T19:04:12.113Z"
+  },
+  {
+    "stage": "worker_lifecycle",
+    "status": "ok",
+    "gaps": [],
+    "detail": "running",
+    "at": "2026-11-28T19:04:12.126Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "7f37d293-117d-4b6b-8cd2-71f8bc9f297b"
+    },
+    "stage": "merge",
+    "status": "skipped",
+    "gaps": [
+      "stale_recon"
+    ],
+    "detail": {
+      "expires_at": null
+    },
+    "at": "2026-11-28T19:04:12.145Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "7f37d293-117d-4b6b-8cd2-71f8bc9f297b"
+    },
+    "stage": "scanner",
+    "status": "skipped",
+    "gaps": [
+      "stale_recon"
+    ],
+    "detail": [
+      {
+        "chain": "base",
+        "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+        "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+        "run_id": "7f37d293-117d-4b6b-8cd2-71f8bc9f297b",
+        "skipped": true,
+        "reason": "stale_recon"
+      }
+    ],
+    "at": "2026-11-28T19:04:12.147Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "7f37d293-117d-4b6b-8cd2-71f8bc9f297b"
+    },
+    "stage": "pipeline",
+    "status": "skipped",
+    "gaps": [
+      "stale_recon"
+    ],
+    "at": "2026-11-28T19:04:12.149Z"
+  },
+  {
+    "stage": "worker_cycle",
+    "status": "ok",
+    "gaps": [],
+    "detail": {
+      "watched": [
+        {
+          "chain": "base",
+          "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+          "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a"
+        }
+      ],
+      "breaker_until": null,
+      "loop_interval_sec": 5,
+      "duration_ms": 9.79
+    },
+    "at": "2026-11-28T19:04:12.152Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "4a0ed934-d072-4e27-82a6-6e4ea31e3ba2"
+    },
+    "stage": "recon",
+    "status": "failed",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "detail": {
+      "reasons": [
+        "unexpected"
+      ]
+    },
+    "at": "2026-11-28T19:04:16.222Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "917899b9-a38d-46d1-80c0-5581df93dc0f"
+    },
+    "stage": "merge",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "detail": {
+      "expires_at": null
+    },
+    "at": "2026-11-28T19:04:17.141Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "917899b9-a38d-46d1-80c0-5581df93dc0f"
+    },
+    "stage": "scanner",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "detail": [
+      {
+        "chain": "base",
+        "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+        "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+        "run_id": "917899b9-a38d-46d1-80c0-5581df93dc0f",
+        "skipped": true,
+        "reason": "recon_a_missing"
+      }
+    ],
+    "at": "2026-11-28T19:04:17.143Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "917899b9-a38d-46d1-80c0-5581df93dc0f"
+    },
+    "stage": "pipeline",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "at": "2026-11-28T19:04:17.144Z"
+  },
+  {
+    "stage": "worker_cycle",
+    "status": "ok",
+    "gaps": [],
+    "detail": {
+      "watched": [
+        {
+          "chain": "base",
+          "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+          "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a"
+        }
+      ],
+      "breaker_until": null,
+      "loop_interval_sec": 5,
+      "duration_ms": 5.36
+    },
+    "at": "2026-11-28T19:04:17.146Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "fae425f5-64f1-49e0-a39a-ee547da8e77a"
+    },
+    "stage": "merge",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "detail": {
+      "expires_at": null
+    },
+    "at": "2026-11-28T19:04:22.141Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "fae425f5-64f1-49e0-a39a-ee547da8e77a"
+    },
+    "stage": "scanner",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "detail": [
+      {
+        "chain": "base",
+        "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+        "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+        "run_id": "fae425f5-64f1-49e0-a39a-ee547da8e77a",
+        "skipped": true,
+        "reason": "recon_a_missing"
+      }
+    ],
+    "at": "2026-11-28T19:04:22.143Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "fae425f5-64f1-49e0-a39a-ee547da8e77a"
+    },
+    "stage": "pipeline",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "at": "2026-11-28T19:04:22.145Z"
+  },
+  {
+    "stage": "worker_cycle",
+    "status": "ok",
+    "gaps": [],
+    "detail": {
+      "watched": [
+        {
+          "chain": "base",
+          "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+          "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a"
+        }
+      ],
+      "breaker_until": null,
+      "loop_interval_sec": 5,
+      "duration_ms": 5.59
+    },
+    "at": "2026-11-28T19:04:22.146Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "5dda0ee7-9faa-4d3c-a1f3-9fa96d2fae58"
+    },
+    "stage": "merge",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "detail": {
+      "expires_at": null
+    },
+    "at": "2026-11-28T19:04:27.142Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "5dda0ee7-9faa-4d3c-a1f3-9fa96d2fae58"
+    },
+    "stage": "scanner",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "detail": [
+      {
+        "chain": "base",
+        "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+        "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+        "run_id": "5dda0ee7-9faa-4d3c-a1f3-9fa96d2fae58",
+        "skipped": true,
+        "reason": "recon_a_missing"
+      }
+    ],
+    "at": "2026-11-28T19:04:27.145Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "5dda0ee7-9faa-4d3c-a1f3-9fa96d2fae58"
+    },
+    "stage": "pipeline",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "at": "2026-11-28T19:04:27.148Z"
+  },
+  {
+    "stage": "worker_cycle",
+    "status": "ok",
+    "gaps": [],
+    "detail": {
+      "watched": [
+        {
+          "chain": "base",
+          "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+          "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a"
+        }
+      ],
+      "breaker_until": null,
+      "loop_interval_sec": 5,
+      "duration_ms": 9.23
+    },
+    "at": "2026-11-28T19:04:27.151Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "0c1a0a33-a280-4d3c-9a78-d4250b851e58"
+    },
+    "stage": "merge",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "detail": {
+      "expires_at": null
+    },
+    "at": "2026-11-28T19:04:32.143Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "0c1a0a33-a280-4d3c-9a78-d4250b851e58"
+    },
+    "stage": "scanner",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "detail": [
+      {
+        "chain": "base",
+        "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+        "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+        "run_id": "0c1a0a33-a280-4d3c-9a78-d4250b851e58",
+        "skipped": true,
+        "reason": "recon_a_missing"
+      }
+    ],
+    "at": "2026-11-28T19:04:32.145Z"
+  },
+  {
+    "identity": {
+      "chain": "base",
+      "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+      "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a",
+      "run_id": "0c1a0a33-a280-4d3c-9a78-d4250b851e58"
+    },
+    "stage": "pipeline",
+    "status": "skipped",
+    "gaps": [
+      "recon_a_missing"
+    ],
+    "at": "2026-11-28T19:04:32.147Z"
+  },
+  {
+    "stage": "worker_cycle",
+    "status": "ok",
+    "gaps": [],
+    "detail": {
+      "watched": [
+        {
+          "chain": "base",
+          "token": "0x311935cd80b76769bf2ecc9d8ab7635b2139cf82",
+          "pair": "0x868eed6bad4bd368cd053b766f84cc727697589a"
+        }
+      ],
+      "breaker_until": null,
+      "loop_interval_sec": 5,
+      "duration_ms": 5.58
+    },
+    "at": "2026-11-28T19:04:32.148Z"
+  },
+  {
+    "stage": "worker_lifecycle",
+    "status": "ok",
+    "gaps": [],
+    "detail": "stopped",
+    "at": "2026-11-28T19:04:34.536Z"
+  }
+]

@@ -1,0 +1,258 @@
+{
+  "schemaVersion": 1,
+  "source": "Jupiter Swap v1 quote-only GET, no wallet supplied",
+  "marketPairs": [
+    {
+      "index": 1,
+      "entry": {
+        "http": "200",
+        "at": "2026-11-28T19:03:40.867579+00:00",
+        "inAmount": "10000000",
+        "outAmount": "353133811455",
+        "otherAmountThreshold": "351368142398",
+        "contextSlot": 475064239,
+        "priceImpactPct": "0",
+        "errorCode": null
+      },
+      "exit": {
+        "http": "200",
+        "at": "2026-11-28T19:03:43.890343+00:00",
+        "inAmount": "353133811455",
+        "outAmount": "9746665",
+        "otherAmountThreshold": "9697932",
+        "contextSlot": 475064254,
+        "priceImpactPct": "0.0428227623808857021933132771",
+        "errorCode": null
+      }
+    },
+    {
+      "index": 2,
+      "entry": {
+        "http": "200",
+        "at": "2026-11-28T19:03:40.910254+00:00",
+        "inAmount": "10000000",
+        "outAmount": "1504653056161",
+        "otherAmountThreshold": "1497129790881",
+        "contextSlot": 475064240,
+        "priceImpactPct": "0",
+        "errorCode": null
+      },
+      "exit": {
+        "http": "400",
+        "at": "2026-11-28T19:03:43.892617+00:00",
+        "inAmount": null,
+        "outAmount": null,
+        "otherAmountThreshold": null,
+        "contextSlot": null,
+        "priceImpactPct": null,
+        "errorCode": "NO_ROUTES_FOUND"
+      }
+    },
+    {
+      "index": 3,
+      "entry": {
+        "http": "200",
+        "at": "2026-11-28T19:03:40.925184+00:00",
+        "inAmount": "10000000",
+        "outAmount": "125105543424",
+        "otherAmountThreshold": "124480015707",
+        "contextSlot": 475064240,
+        "priceImpactPct": "0.006438998231811601504745373",
+        "errorCode": null
+      },
+      "exit": {
+        "http": "200",
+        "at": "2026-11-28T19:03:43.894529+00:00",
+        "inAmount": "125105543424",
+        "outAmount": "9640371",
+        "otherAmountThreshold": "9592170",
+        "contextSlot": 475064254,
+        "priceImpactPct": "0.0023296908342001764715456693",
+        "errorCode": null
+      }
+    },
+    {
+      "index": 4,
+      "entry": {
+        "http": "200",
+        "at": "2026-11-28T19:03:40.909636+00:00",
+        "inAmount": "10000000",
+        "outAmount": "1849980555",
+        "otherAmountThreshold": "1840730653",
+        "contextSlot": 475064240,
+        "priceImpactPct": "0.0172751348347220872462422774",
+        "errorCode": null
+      },
+      "exit": {
+        "http": "200",
+        "at": "2026-11-28T19:03:43.890154+00:00",
+        "inAmount": "1849980555",
+        "outAmount": "9931641",
+        "otherAmountThreshold": "9881983",
+        "contextSlot": 475064254,
+        "priceImpactPct": "0.0113157162338347256592442882",
+        "errorCode": null
+      }
+    },
+    {
+      "index": 5,
+      "entry": {
+        "http": "200",
+        "at": "2026-11-28T19:03:47.258648+00:00",
+        "inAmount": "10000000",
+        "outAmount": "489770553",
+        "otherAmountThreshold": "487321701",
+        "contextSlot": 475064268,
+        "priceImpactPct": "0",
+        "errorCode": null
+      },
+      "exit": {
+        "http": "200",
+        "at": "2026-11-28T19:03:50.450003+00:00",
+        "inAmount": "489770553",
+        "outAmount": "9781063",
+        "otherAmountThreshold": "9732158",
+        "contextSlot": 475064283,
+        "priceImpactPct": "0.001584832889616432570059977",
+        "errorCode": null
+      }
+    },
+    {
+      "index": 6,
+      "entry": {
+        "http": "200",
+        "at": "2026-11-28T19:03:47.257361+00:00",
+        "inAmount": "10000000",
+        "outAmount": "936859",
+        "otherAmountThreshold": "932175",
+        "contextSlot": 475064269,
+        "priceImpactPct": "0.001003862571541720175181551",
+        "errorCode": null
+      },
+      "exit": {
+        "http": "200",
+        "at": "2026-11-28T19:03:50.458021+00:00",
+        "inAmount": "936859",
+        "outAmount": "9991974",
+        "otherAmountThreshold": "9942015",
+        "contextSlot": 475064284,
+        "priceImpactPct": "0",
+        "errorCode": null
+      }
+    }
+  ],
+  "watchlist": [
+    {
+      "chain": "solana",
+      "token": "So11111111111111111111111111111111111111112",
+      "pair": "83v8iPyZihDEjDdY8RdZddyZNyUtXngz69Lgo9Kt5d6d"
+    },
+    {
+      "chain": "solana",
+      "token": "A9NXJnb6uH7mSgmNFsDbRfZCqG6sz8g6HiDJ8yLaVAkc",
+      "pair": "2BCpFm1FMQimbYZuyeehQYB4xe4rj4di2nncwyXQKvvP"
+    },
+    {
+      "chain": "solana",
+      "token": "4aE8fSHdpiEaX9bwQLoCVAk5jbnGGpirsBGfyZrNpump",
+      "pair": "3eFkxbp1bwg36JYYon85Ekihbx5vARfiZ2FR1pA6tp7V"
+    },
+    {
+      "chain": "solana",
+      "token": "3GpmcWWPtuRGZtGnPmKApBEZyKvZU5Pe1jrBzwdZmf9b",
+      "pair": "DAxK2HS2HrZHHC7VBWQN1K99GGByxWMs4ig1RT1VLdrz"
+    },
+    {
+      "chain": "solana",
+      "token": "HnRPNwcYZFhsuRg5ChqdBEUR7DLx1XrGXdYkuSBqpump",
+      "pair": "9WfmV3iJGQRCm7cPGqC4dqvBTEqyydqy7SFKpKakkDNv"
+    },
+    {
+      "chain": "solana",
+      "token": "GXjSWDoMQkDEbhon9ALxz8chUUsVKg3x8V3NajjDpump",
+      "pair": "DkNJBoh2KngPNumX5BdEakmpX2fYPNu57xZFn6C2dRE1"
+    },
+    {
+      "chain": "solana",
+      "token": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "pair": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9"
+    }
+  ],
+  "roundtrips": [
+    {
+      "amountLamports": 1000000,
+      "first": {
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "inAmount": "1000000",
+        "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "outAmount": "70518",
+        "otherAmountThreshold": "70166",
+        "priceImpactPct": "0",
+        "contextSlot": 475063910,
+        "swapUsdValue": "0.0704983397371216",
+        "at": "2026-11-28T19:02:30.274017+00:00"
+      },
+      "second": {
+        "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "inAmount": "70518",
+        "outputMint": "So11111111111111111111111111111111111111112",
+        "outAmount": "1000032",
+        "otherAmountThreshold": "995032",
+        "priceImpactPct": "0.0000317904932934656333118635",
+        "contextSlot": 475063924,
+        "swapUsdValue": "0.0705044153692547050272",
+        "at": "2026-11-28T19:02:33.412175+00:00"
+      }
+    },
+    {
+      "amountLamports": 10000000,
+      "first": {
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "inAmount": "10000000",
+        "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "outAmount": "705149",
+        "otherAmountThreshold": "701624",
+        "priceImpactPct": "0.0000821877614927924754231872",
+        "contextSlot": 475063939,
+        "swapUsdValue": "0.705093523151375",
+        "at": "2026-11-28T19:02:36.356382+00:00"
+      },
+      "second": {
+        "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "inAmount": "705149",
+        "outputMint": "So11111111111111111111111111111111111111112",
+        "outAmount": "9999442",
+        "otherAmountThreshold": "9949445",
+        "priceImpactPct": "0",
+        "contextSlot": 475063955,
+        "swapUsdValue": "0.7050398774179932108072",
+        "at": "2026-11-28T19:02:39.676412+00:00"
+      }
+    },
+    {
+      "amountLamports": 100000000,
+      "first": {
+        "inputMint": "So11111111111111111111111111111111111111112",
+        "inAmount": "100000000",
+        "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "outAmount": "7051435",
+        "otherAmountThreshold": "7016178",
+        "priceImpactPct": "0.0000862495051225588415135973",
+        "contextSlot": 475063954,
+        "swapUsdValue": "7.0509088771790",
+        "at": "2026-11-28T19:02:39.537108+00:00"
+      },
+      "second": {
+        "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "inAmount": "7051435",
+        "outputMint": "So11111111111111111111111111111111111111112",
+        "outAmount": "99989139",
+        "otherAmountThreshold": "99489194",
+        "priceImpactPct": "0.0000776494303466643021519068",
+        "contextSlot": 475063970,
+        "swapUsdValue": "7.0497532879414626515388",
+        "at": "2026-11-28T19:02:42.890191+00:00"
+      }
+    }
+  ]
+}

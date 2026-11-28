@@ -1,0 +1,14 @@
+{
+  "capturedAt": "2026-11-28T19:04:10.531Z",
+  "rows": 20,
+  "byBytes": {
+    "20": {
+      "accepted": 8,
+      "rejected": 0
+    },
+    "32": {
+      "accepted": 0,
+      "rejected": 12
+    }
+  }
+}

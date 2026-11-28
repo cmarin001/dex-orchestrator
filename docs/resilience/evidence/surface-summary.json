@@ -1,0 +1,231 @@
+{
+  "fixture": "Localhost, isolated paper journal, previously captured real Base market sample",
+  "restCount": 345,
+  "restStatus": {
+    "200": 320,
+    "202": 25
+  },
+  "operatorMcpCount": 314,
+  "operatorMcpErrors": 0,
+  "readOnlyMcpCount": 289,
+  "readOnlyMcpErrors": 0,
+  "commandOutcomes": {
+    "ok": 41,
+    "failed": 3
+  },
+  "checks": [
+    {
+      "method": "GET",
+      "path": "/api/v1/status",
+      "route": "/api/v1/status",
+      "http": 401,
+      "ms": 24,
+      "keys": [
+        "error"
+      ],
+      "error": "unauthorized"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/controls/pause",
+      "route": "/api/v1/controls/pause",
+      "http": 202,
+      "ms": 14,
+      "keys": [
+        "request_id",
+        "actor",
+        "action",
+        "state",
+        "gaps"
+      ],
+      "state": "queued",
+      "request_id": "paper-idempotency",
+      "gaps": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/controls/pause",
+      "route": "/api/v1/controls/pause",
+      "http": 200,
+      "ms": 6,
+      "keys": [
+        "request_id",
+        "actor",
+        "action",
+        "state",
+        "gaps"
+      ],
+      "state": "queued",
+      "request_id": "paper-idempotency",
+      "gaps": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/controls/resume",
+      "route": "/api/v1/controls/resume",
+      "http": 409,
+      "ms": 3,
+      "keys": [
+        "error"
+      ],
+      "error": "request_id already used"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/receipts/paper-idempotency",
+      "route": "/api/v1/receipts/paper-idempotency",
+      "http": 200,
+      "ms": 9,
+      "keys": [
+        "request_id",
+        "actor",
+        "action",
+        "state",
+        "gaps"
+      ],
+      "state": "applied",
+      "request_id": "paper-idempotency",
+      "gaps": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "route": "/api/v1/health",
+      "http": 200,
+      "ms": 8,
+      "keys": [
+        "ok",
+        "version",
+        "last_cycle_at",
+        "journal_readable",
+        "loop_interval_sec"
+      ],
+      "ok": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/positions/missing",
+      "route": "/api/v1/positions/missing",
+      "http": 404,
+      "ms": 2,
+      "keys": [
+        "error"
+      ],
+      "error": "not_found"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/trades/missing",
+      "route": "/api/v1/trades/missing",
+      "http": 404,
+      "ms": 2,
+      "keys": [
+        "error"
+      ],
+      "error": "not_found"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/receipts/missing",
+      "route": "/api/v1/receipts/missing",
+      "http": 404,
+      "ms": 1,
+      "keys": [
+        "error"
+      ],
+      "error": "not_found"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit?limit=0",
+      "route": "/api/v1/audit?limit=0",
+      "http": 400,
+      "ms": 1,
+      "keys": [
+        "error"
+      ],
+      "error": "invalid_filters"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/performance?range=1h&since=2026-11-28T19%3A29%3A17.750Z",
+      "route": "/api/v1/performance?range=1h&since=2026-11-28T19%3A29%3A17.750Z",
+      "http": 400,
+      "ms": 1,
+      "keys": [
+        "error"
+      ],
+      "error": "invalid_filters"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/controls/approve/unknown-signal",
+      "route": "/api/v1/controls/approve/unknown-signal",
+      "http": 202,
+      "ms": 3,
+      "keys": [
+        "request_id",
+        "actor",
+        "action",
+        "state",
+        "gaps"
+      ],
+      "state": "queued",
+      "request_id": "paper-no-signal",
+      "gaps": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/receipts/paper-no-signal",
+      "route": "/api/v1/receipts/paper-no-signal",
+      "http": 200,
+      "ms": 2,
+      "keys": [
+        "request_id",
+        "actor",
+        "action",
+        "state",
+        "gaps"
+      ],
+      "state": "rejected",
+      "request_id": "paper-no-signal",
+      "gaps": [
+        "signal_missing_or_expired"
+      ]
+    },
+    {
+      "transport": "mcp-http",
+      "uri": "audit://journal",
+      "contents": 1
+    },
+    {
+      "transport": "harness",
+      "blocked": true
+    },
+    {
+      "transport": "mcp-http",
+      "probe": "missing token",
+      "http": 401
+    },
+    {
+      "transport": "mcp-http",
+      "probe": "non-POST",
+      "http": 405
+    },
+    {
+      "transport": "mcp-http",
+      "probe": "unexpected browser origin",
+      "http": 403
+    },
+    {
+      "transport": "mcp-http",
+      "probe": "wrong path",
+      "http": 404
+    },
+    {
+      "transport": "mcp-http",
+      "profile": "auth0",
+      "http": 401
+    }
+  ]
+}

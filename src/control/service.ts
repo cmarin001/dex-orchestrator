@@ -12,7 +12,7 @@ import { readJournal } from "../logging/logger.js";
 import type { JournalEvent } from "../logging/types.js";
 import type { Position } from "../state/positions.js";
 import { readRisk } from "../state/risk-config.js";
-import { commandReceipt, commandSchema, ControlConflict, exitInput, Inbox, receiptInput, rejectInput, riskInput, toggle, liveExecutionInput } from "./commands.js";
+import { commandReceipt, commandSchema, ControlConflict, exitInput, Inbox, receiptInput, rejectInput, riskInput, toggle, liveExecutionInput, workerSession } from "./commands.js";
 import { createPhase3Api } from "./phase3.js";
 import { HarnessGrants } from "../harness/policy.js";
 import { SafetyGate } from "./safety.js";
@@ -96,6 +96,8 @@ export function createControl(options: { auditPath: string; riskPath: string; in
   }
   async function submit(type: Control, raw: unknown, actor: string) {
     const { request_id = randomUUID(), ...body } = controlInputs[type].parse(raw);
+    const session = type === "live-execution" && liveExecutionInput.parse(raw).enabled
+      ? workerSession(await events()).id : undefined;
     const { command, created } = await inbox.submit(request_id, actor, JSON.stringify({type, body}), async () => {
       switch (type) {
         case "live-execution": return {type, enabled:liveExecutionInput.parse(raw).enabled};
@@ -120,7 +122,7 @@ export function createControl(options: { auditPath: string; riskPath: string; in
           return {type, position:{run_id,chain,token,pair}};
         }
       }
-    });
+    }, session);
     return { receipt: await commandReceipt(command, events, created), created };
   }
   return {
@@ -174,9 +176,12 @@ export function createControl(options: { auditPath: string; riskPath: string; in
         return action.type === "exits/pause" || action.type === "exits/resume";
       });
       const mode = executionMode(journal);
-      const liveCommand = journal.findLast(e => e.stage === "control" && e.status === "ok" &&
+      const session = workerSession(journal);
+      const liveCommand = journal.findLast((e, index) => index > session.index && e.stage === "control" && e.status === "ok" &&
         commandSchema.parse(e.detail).action.type === "live-execution");
-      const liveAction = liveCommand ? commandSchema.parse(liveCommand.detail).action : undefined;
+      const liveControl = liveCommand ? commandSchema.parse(liveCommand.detail) : undefined;
+      const liveAction = liveControl?.action;
+      const armApplies = session.index < 0 || (session.id !== undefined && liveControl?.worker_session_id === session.id);
       const equity = publications(journal)[0];
       const worker = lifecycle.at(-1);
       const detail = worker && cycle && worker.at > cycle.at ? undefined : cycleData.safeParse(cycle?.detail).data;
@@ -204,7 +209,7 @@ export function createControl(options: { auditPath: string; riskPath: string; in
         breaker_until: detail?.breaker_until ?? null,
         entries_paused: signer_state !== "normal" || (!!marker && commandSchema.parse(marker.detail).action.type === "pause"),
         execution_mode: mode,
-        live_execution_enabled: signer_state === "normal" && mode === "live" && (liveAction?.type === "live-execution" && liveAction.enabled === true),
+        live_execution_enabled: signer_state === "normal" && mode === "live" && armApplies && (liveAction?.type === "live-execution" && liveAction.enabled === true),
         open_positions: positions.length, current_equity: equity?.equity_usd ?? null,
         drawdown_pct: equity?.drawdown_pct ?? null };
     },

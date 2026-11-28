@@ -1,0 +1,112 @@
+{
+  "runs": {
+    "base-forward": {
+      "start": "2026-11-28T19:01:33.872Z",
+      "end": "2026-11-28T19:05:31.749Z",
+      "walletGrounded": false,
+      "currency": "USD",
+      "startingEquityCents": 100000,
+      "endingEquityCents": 100000,
+      "realizedTradingPnlCents": 0,
+      "unrealizedPnlCents": 0,
+      "accruedTradingFeesCents": 0,
+      "operatingCostsCents": null,
+      "netSystemPnlCents": null,
+      "fills": [],
+      "closes": [],
+      "equityCurve": [
+        {
+          "at": "2026-11-28T19:01:33.872Z",
+          "cents": 100000
+        },
+        {
+          "at": "2026-11-28T19:05:31.749Z",
+          "cents": 100000
+        }
+      ]
+    },
+    "solana-forward": {
+      "start": "2026-11-28T19:01:33.918Z",
+      "end": "2026-11-28T19:05:31.751Z",
+      "walletGrounded": false,
+      "currency": "USD",
+      "startingEquityCents": 100000,
+      "endingEquityCents": 100000,
+      "realizedTradingPnlCents": 0,
+      "unrealizedPnlCents": 0,
+      "accruedTradingFeesCents": 0,
+      "operatingCostsCents": null,
+      "netSystemPnlCents": null,
+      "fills": [],
+      "closes": [],
+      "equityCurve": [
+        {
+          "at": "2026-11-28T19:01:33.918Z",
+          "cents": 100000
+        },
+        {
+          "at": "2026-11-28T19:05:31.751Z",
+          "cents": 100000
+        }
+      ]
+    },
+    "base-watch-repro": {
+      "start": "2026-11-28T19:04:12.102Z",
+      "end": "2026-11-28T19:04:34.536Z",
+      "walletGrounded": false,
+      "currency": "USD",
+      "startingEquityCents": 100000,
+      "endingEquityCents": 100000,
+      "realizedTradingPnlCents": 0,
+      "unrealizedPnlCents": 0,
+      "accruedTradingFeesCents": 0,
+      "operatingCostsCents": null,
+      "netSystemPnlCents": null,
+      "fills": [],
+      "closes": [],
+      "equityCurve": [
+        {
+          "at": "2026-11-28T19:04:12.102Z",
+          "cents": 100000
+        },
+        {
+          "at": "2026-11-28T19:04:34.536Z",
+          "cents": 100000
+        }
+      ]
+    }
+  },
+  "forwardProjections": {
+    "1h": {
+      "severe": null,
+      "conservative": null,
+      "base": null,
+      "favorable": null
+    },
+    "24h": {
+      "severe": null,
+      "conservative": null,
+      "base": null,
+      "favorable": null
+    },
+    "7d": {
+      "severe": null,
+      "conservative": null,
+      "base": null,
+      "favorable": null
+    },
+    "30d": {
+      "severe": null,
+      "conservative": null,
+      "base": null,
+      "favorable": null
+    },
+    "90d": {
+      "severe": null,
+      "conservative": null,
+      "base": null,
+      "favorable": null
+    }
+  },
+  "projectionStatus": "withheld_insufficient_trade_and_wallet_evidence"
+}

@@ -7,7 +7,7 @@ import type { MarketSnapshot } from "../../schemas/recon-snapshot.js";
 import { toRugChecks } from "../../schemas/recon-checks.js";
 import { marketMarkSchema } from "../market-data/contract.js";
 import { dexScreenerMarks } from "../market-data/dexscreener.js";
-import { reconA } from "../agents/recon-a.js";
+import { reconA, reconWatchedPool } from "../agents/recon-a.js";
 import { reconB } from "../agents/recon-b.js";
 import type { ReconStore } from "../cache/contract.js";
 import { reconKey } from "../cache/merge.js";
@@ -15,10 +15,12 @@ import { failureKind, log, withLogContext } from "../logging/operational.js";
 import { discover } from "../tools/discovery.js";
 import type { LoopOptions } from "./loop.js";
 import type { Pipeline } from "./pipeline.js";
+import { CandidateError } from "./errors.js";
 
 const discoveryIntervalMs = 60_000;
 const watchedIntervalMs = 300_000;
 const retryIntervalMs = 600_000;
+const marketLimits = {min_liquidity_usd:15000,min_vol_1h_usd:10000,min_age_sec:600,max_age_sec:86400};
 type Schedule = { target: Target; watched: boolean; trigger: MarketSnapshot["trigger"]; starts: number; due: number; momentumWatching?:boolean };
 
 export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cache: ReconStore, signal: AbortSignal) {
@@ -119,11 +121,16 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
             chain: identity.chain,
             modes: [mode],
             seen: [],
-            config: { min_liquidity_usd: 15000, min_vol_1h_usd: 10000, min_age_sec: 600, max_age_sec: 86400 },
+            config: marketLimits,
           });
-          const row = rows.find(
+          let row = rows.find(
             (r) => !("status" in r) && !r.skipped && r.token === identity.token && r.pair === identity.pair,
           );
+          if (!row && item.watched && !signal.aborted) {
+            row = await reconWatchedPool(identity,marketLimits,(input,init)=>fetch(input,{
+              ...init,signal:init?.signal ? AbortSignal.any([signal,init.signal]) : signal,
+            }));
+          }
           if (!row || "status" in row) throw new Error("No matching market observation");
           const sourceTime = row.source_fetched_at * 1000;
           const field = (value: number) => ({ value, source: row.source, fetched_at: sourceTime });
@@ -181,7 +188,8 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
         } catch (error) {
           cache.put({ target: item.target, market_failed_at: Date.now() });
           gaps = ["recon_a_missing"];
-          reasons = [failureKind(error)];
+          reasons = [error instanceof CandidateError && error.message.startsWith("watched_pool_")
+            ? error.message : failureKind(error)];
         }
         await pipeline.audit({
           identity,

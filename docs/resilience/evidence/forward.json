@@ -1,0 +1,85 @@
+{
+  "source": "Real public Solana market data with isolated deterministic paper worker",
+  "configurationSha256": "ef9ba043a3d474425d6733d769440b03e93e56e7fbe41aaf92c9be39719ad3d9",
+  "runs": [
+    {
+      "label": "watch-fallback",
+      "startedAt": "2026-11-28T19:25:27.068Z",
+      "stoppedAt": "2026-11-28T19:26:40.654Z",
+      "requestedSeconds": 75,
+      "workerCycles": 15,
+      "discoveryPoolsByRefresh": [
+        {
+          "base": 20
+        },
+        {
+          "solana": 20
+        }
+      ],
+      "stages": {
+        "execution_mode": 1,
+        "worker_replay": 1,
+        "worker_lifecycle": 2,
+        "control": 1,
+        "worker_cycle": 15,
+        "market_discovery": 2,
+        "recon": 8,
+        "merge": 14,
+        "scanner": 14,
+        "pipeline": 14
+      },
+      "solanaCandidateEvaluations": 14,
+      "solanaPipelineReasons": {
+        "recon_a_missing": 9,
+        "stale_recon": 5
+      },
+      "solanaReconReasons": {
+        "watched_pool_evidence_invalid": 1,
+        "watched_pool_liquidity_filtered": 1,
+        "watched_pool_provider_unavailable": 5
+      },
+      "paperFills": 0,
+      "paperCloses": 0
+    },
+    {
+      "label": "session-and-watch-fallback",
+      "startedAt": "2026-11-28T19:31:05.523Z",
+      "stoppedAt": "2026-11-28T19:32:17.588Z",
+      "requestedSeconds": 75,
+      "workerCycles": 15,
+      "discoveryPoolsByRefresh": [
+        {
+          "base": 20
+        },
+        {
+          "solana": 20
+        }
+      ],
+      "stages": {
+        "execution_mode": 1,
+        "worker_session_started": 1,
+        "worker_replay": 1,
+        "worker_lifecycle": 2,
+        "control": 1,
+        "worker_cycle": 15,
+        "market_discovery": 2,
+        "recon": 7,
+        "merge": 14,
+        "scanner": 14,
+        "pipeline": 14
+      },
+      "solanaCandidateEvaluations": 14,
+      "solanaPipelineReasons": {
+        "recon_a_missing": 9,
+        "stale_recon": 5
+      },
+      "solanaReconReasons": {
+        "watched_pool_evidence_invalid": 1,
+        "watched_pool_liquidity_filtered": 1,
+        "watched_pool_provider_unavailable": 5
+      },
+      "paperFills": 0,
+      "paperCloses": 0
+    }
+  ]
+}

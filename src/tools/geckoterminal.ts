@@ -2,7 +2,7 @@ import { candleSchema } from "../../schemas/early-momentum.js";
 import { z } from "zod";
 import { normalizeAddress } from "../../schemas/common.js";
 import type { Target } from "../../schemas/common.js";
-import { CandidateError } from "../orchestrator/errors.js";
+import { CandidateError, SystemError } from "../orchestrator/errors.js";
 import { getJson } from "./dexscreener.js";
 import type { Fetch } from "./dexscreener.js";
 
@@ -14,11 +14,46 @@ const response = z.object({
   }),
 });
 
+const poolUrl = ({chain,pair}: Target) =>
+  new URL(`https://api.geckoterminal.com/api/v2/networks/${networks[chain]}/pools/${encodeURIComponent(pair)}`);
+const marketFields = response.shape.data.extend({
+  attributes: response.shape.data.shape.attributes.extend({
+    pool_created_at: z.iso.datetime({offset:true}),
+    volume_usd: z.object({h1:z.string().trim().min(1)}),
+  }),
+});
+
+export async function geckoWatchedPool(target: Target, request: Fetch = fetch) {
+  let raw: unknown;
+  try {
+    raw = await getJson(poolUrl(target), request, { Accept: "application/json;version=20230203" });
+  } catch (error) {
+    if (error instanceof CandidateError) throw new CandidateError("watched_pool_not_found");
+    if (error instanceof SystemError) throw new CandidateError("watched_pool_provider_unavailable");
+    throw error;
+  }
+  const result = z.object({data:marketFields}).safeParse(raw);
+  if (!result.success) throw new CandidateError("watched_pool_evidence_invalid");
+  const {chain, pair, token} = target;
+  const {attributes,relationships} = result.data.data;
+  if (normalizeAddress(chain,attributes.address) !== pair ||
+      normalizeAddress(chain,relationships.base_token.data.id) !== `${networks[chain]}_${token}`) {
+    throw new CandidateError("watched_pool_identity_mismatch");
+  }
+  const liquidity = Number(attributes.reserve_in_usd);
+  const volume = Number(attributes.volume_usd.h1);
+  const createdAt = Date.parse(attributes.pool_created_at);
+  const fetchedAt = Math.floor(Date.now()/1000);
+  const age = fetchedAt - Math.floor(createdAt/1000);
+  if (!attributes.reserve_in_usd.trim() || ![liquidity,volume].every(n=>Number.isFinite(n) && n>=0) ||
+      !Number.isSafeInteger(age) || age<0 || createdAt<=0) throw new CandidateError("watched_pool_evidence_invalid");
+  return {liquidity,volume,age,fetchedAt};
+}
+
 export async function geckoTerminal(target: Target, request: Fetch = fetch) {
   const { chain, pair, token } = target;
   const network = networks[chain];
-  const url = new URL(`https://api.geckoterminal.com/api/v2/networks/${network}/pools/${encodeURIComponent(pair)}`);
-  const payload = response.safeParse(await getJson(url, request, { Accept: "application/json;version=20230203" }));
+  const payload = response.safeParse(await getJson(poolUrl(target), request, { Accept: "application/json;version=20230203" }));
   if (payload.success) {
     const { attributes, relationships } = payload.data.data;
     const reserve = Number(attributes.reserve_in_usd);

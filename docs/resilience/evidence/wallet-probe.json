@@ -1,0 +1,28 @@
+[
+  {
+    "probe": "host",
+    "status": "503",
+    "observedAt": "2026-11-28T19:26:47.673655+00:00"
+  },
+  {
+    "probe": "balance",
+    "status": "200",
+    "observedAt": "2026-11-28T19:26:43.480804+00:00",
+    "slot": 475070731,
+    "lamports": 228840531
+  },
+  {
+    "probe": "legacy",
+    "status": "200",
+    "observedAt": "2026-11-28T19:26:43.440903+00:00",
+    "slot": 475070732,
+    "nonzeroAccounts": 2
+  },
+  {
+    "probe": "extensions",
+    "status": "200",
+    "observedAt": "2026-11-28T19:26:43.444915+00:00",
+    "slot": 475070732,
+    "nonzeroAccounts": 5
+  }
+]

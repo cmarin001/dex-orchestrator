@@ -31,10 +31,17 @@ const action = z.discriminatedUnion("type", [
   z.strictObject({type:z.literal("reject"), target:address}),
   z.strictObject({type:z.literal("exit"), position:z.strictObject(handoff)}),
 ]);
+const sessionId = z.uuid();
+const sessionMarker = z.object({session_id:sessionId});
 export const commandSchema = z.strictObject({ id:requestKey, actor:z.string().min(1), at:z.number().int(),
-  request:z.string(), action });
+  request:z.string(), action, worker_session_id:sessionId.optional() });
 export type Command = z.infer<typeof commandSchema>;
 export class ControlConflict extends Error {}
+
+export function workerSession(journal: readonly JournalEvent[]) {
+  const index = journal.findLastIndex(event => event.stage === "worker_session_started" && event.status === "ok");
+  return {index, id:sessionMarker.safeParse(journal[index]?.detail).data?.session_id};
+}
 
 export async function commandReceipt(command: Command, events: () => Promise<JournalEvent[]>, created = false) {
   const result = created ? undefined : (await events()).findLast(event =>
@@ -56,14 +63,14 @@ export class Inbox {
       throw error;
     }
   }
-  async submit(id: string, actor: string, request: string, resolve: () => Promise<Command["action"]>) {
+  async submit(id: string, actor: string, request: string, resolve: () => Promise<Command["action"]>, workerSessionId?: string) {
     const match = (existing: Command) => {
       if (existing.request !== request || existing.actor !== actor) throw new ControlConflict("request_id already used");
       return { command: existing, created: false };
     };
     const prior = await this.find(id);
     if (prior) return match(prior);
-    const command = commandSchema.parse({id, actor, at:Date.now(), request, action:await resolve()});
+    const command = commandSchema.parse({id, actor, at:Date.now(), request, action:await resolve(), worker_session_id:workerSessionId});
     await mkdir(this.path, {recursive:true, mode:0o700});
     const tmp = join(this.path, "." + randomUUID());
     const file = await open(tmp, "wx", 0o600);

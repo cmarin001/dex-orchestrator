@@ -1,0 +1,74 @@
+{
+  "fingerprintSha256": "be226ec2e54c0d51332c95a54fe81650649754bb68e2b5f716bdebf55434c76e",
+  "config": {
+    "baselineCommit": "7892f8a5ab6f12f73cfae1255e9fe289de158b57",
+    "executionMode": "paper",
+    "operatingMode": "strategies",
+    "startingVirtualCents": 100000,
+    "walletGrounded": false,
+    "maxPositionBps": 100,
+    "maxOpenPositions": 5,
+    "paperExit": "profit_only",
+    "discovery": true,
+    "baseControl": {
+      "loopMs": 90000,
+      "watchlist": [],
+      "chain": "base"
+    },
+    "solanaExperiment": {
+      "loopMs": 5000,
+      "watchlist": [
+        {
+          "chain": "solana",
+          "token": "So11111111111111111111111111111111111111112",
+          "pair": "83v8iPyZihDEjDdY8RdZddyZNyUtXngz69Lgo9Kt5d6d"
+        },
+        {
+          "chain": "solana",
+          "token": "A9NXJnb6uH7mSgmNFsDbRfZCqG6sz8g6HiDJ8yLaVAkc",
+          "pair": "2BCpFm1FMQimbYZuyeehQYB4xe4rj4di2nncwyXQKvvP"
+        },
+        {
+          "chain": "solana",
+          "token": "4aE8fSHdpiEaX9bwQLoCVAk5jbnGGpirsBGfyZrNpump",
+          "pair": "3eFkxbp1bwg36JYYon85Ekihbx5vARfiZ2FR1pA6tp7V"
+        },
+        {
+          "chain": "solana",
+          "token": "3GpmcWWPtuRGZtGnPmKApBEZyKvZU5Pe1jrBzwdZmf9b",
+          "pair": "DAxK2HS2HrZHHC7VBWQN1K99GGByxWMs4ig1RT1VLdrz"
+        },
+        {
+          "chain": "solana",
+          "token": "HnRPNwcYZFhsuRg5ChqdBEUR7DLx1XrGXdYkuSBqpump",
+          "pair": "9WfmV3iJGQRCm7cPGqC4dqvBTEqyydqy7SFKpKakkDNv"
+        },
+        {
+          "chain": "solana",
+          "token": "GXjSWDoMQkDEbhon9ALxz8chUUsVKg3x8V3NajjDpump",
+          "pair": "DkNJBoh2KngPNumX5BdEakmpX2fYPNu57xZFn6C2dRE1"
+        },
+        {
+          "chain": "solana",
+          "token": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+          "pair": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9"
+        }
+      ],
+      "chain": "solana",
+      "assetClasses": [
+        "memecoin"
+      ],
+      "capitalFraction": 1,
+      "filters": {
+        "maxAgeSec": 86400,
+        "minLiquidityUsd": 15000,
+        "maxLiquidityUsd": 500000,
+        "minHolders": 0,
+        "maxTop10Pct": 40
+      }
+    },
+    "costsInWorker": "repository defaults; no paper fills",
+    "workflowBudgetSeconds": 240,
+    "randomSeed": null
+  }
+}

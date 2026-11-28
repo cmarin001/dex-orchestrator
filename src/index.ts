@@ -9,6 +9,7 @@ import { chartPointSchema } from "../schemas/live-view.js";
 import { normalizeAddress, targetSchema } from "../schemas/common.js";
 import { readFile, mkdir, open, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { targetKey } from "./cache/merge.js";
 import { fileAudit, readJournal } from "./logging/logger.js";
@@ -139,8 +140,11 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void>
   const plane=new ControlPlane(settings,registry,budget,audit,Date.now,wallet?.config.chain);
   for (const event of journal) plane.replay(event);
   const cache = new ReconCache();
-  const controls = new WorkerControls(new Inbox(env.CONTROL_INBOX_PATH ?? env.AUDIT_PATH + ".controls"), env.RISK_CONFIG_PATH, cache, audit, mode === "live", plane, revisions);
+  const sessionId = randomUUID();
+  const controls = new WorkerControls(new Inbox(env.CONTROL_INBOX_PATH ?? env.AUDIT_PATH + ".controls"),
+    env.RISK_CONFIG_PATH, cache, audit, mode === "live", plane, revisions, sessionId);
   for (const event of journal) controls.replay(event);
+  await audit({stage:"worker_session_started",status:"ok",gaps:[],detail:{session_id:sessionId}});
   const enabled = () => controls.liveExecutionEnabled;
   const deployment = deploymentGate(env.AUDIT_PATH);
   const signer = wallet && createSigner(wallet.adapter,wallet.config,audit,journal,undefined,intent => intent.reduce_only ? controls.liveExitEnabled : enabled(), () => controls.safety.state());

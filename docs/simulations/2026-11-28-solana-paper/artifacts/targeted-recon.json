@@ -1,0 +1,225 @@
+[
+  {
+    "target": {
+      "chain": "solana",
+      "token": "HnRPNwcYZFhsuRg5ChqdBEUR7DLx1XrGXdYkuSBqpump",
+      "pair": "9WfmV3iJGQRCm7cPGqC4dqvBTEqyydqy7SFKpKakkDNv"
+    },
+    "at": "2026-11-28T19:05:37.730Z",
+    "trigger": "vol_spike",
+    "reconA": {
+      "run_id": "76b88aea-4956-4bac-bfa9-05628cbe0643",
+      "chain": "solana",
+      "token": "HnRPNwcYZFhsuRg5ChqdBEUR7DLx1XrGXdYkuSBqpump",
+      "pair": "9WfmV3iJGQRCm7cPGqC4dqvBTEqyydqy7SFKpKakkDNv",
+      "trigger": "vol_spike",
+      "liquidity_usd": 48519.844,
+      "vol_1h_usd": 897710.148342441,
+      "age_sec": 16408,
+      "discovered_at": 1795892737,
+      "source": "geckoterminal",
+      "source_fetched_at": 1795892737,
+      "skipped": false,
+      "reason": "vol_spike"
+    },
+    "reconB": {
+      "reason": "deterministic source evidence",
+      "provenance": {
+        "goplus": {
+          "fetched_at": 1795892746,
+          "ok": true
+        },
+        "honeypot_is": {
+          "fetched_at": 1795892746,
+          "ok": false
+        },
+        "rugcheck": {
+          "fetched_at": 1795892746,
+          "ok": true,
+          "applicable": true
+        },
+        "etherscan": {
+          "fetched_at": 1795892750,
+          "ok": false
+        }
+      },
+      "checks": {
+        "renounced": null,
+        "mint_auth_disabled": true,
+        "freeze_auth_disabled": true,
+        "lp_locked_or_burned": null,
+        "honeypot_sim_ok": null,
+        "blacklist_present": null,
+        "deployer_rugged_before": null,
+        "holder_count": null,
+        "holder_top10_pct": null,
+        "tax_bps": null
+      }
+    },
+    "stages": [
+      {
+        "stage": "scanner",
+        "status": "ok",
+        "gaps": []
+      },
+      {
+        "stage": "rug-check",
+        "status": "ok",
+        "gaps": [],
+        "detail": {
+          "run_id": "76b88aea-4956-4bac-bfa9-05628cbe0643",
+          "chain": "solana",
+          "token": "HnRPNwcYZFhsuRg5ChqdBEUR7DLx1XrGXdYkuSBqpump",
+          "pair": "9WfmV3iJGQRCm7cPGqC4dqvBTEqyydqy7SFKpKakkDNv",
+          "verdict": "FAIL",
+          "checks": {
+            "renounced": false,
+            "mint_auth": true,
+            "freeze_auth": true,
+            "lp_locked_or_burned": false,
+            "honeypot": false,
+            "tax_ok": true,
+            "blacklist": true,
+            "deployer_ok": true,
+            "age_ok": true,
+            "holder_conc_ok": true
+          },
+          "reason": "ambiguous critical evidence"
+        }
+      },
+      {
+        "stage": "pipeline",
+        "status": "skipped",
+        "gaps": [
+          "risk_not_clear"
+        ]
+      }
+    ],
+    "outcome": "skipped"
+  },
+  {
+    "target": {
+      "chain": "solana",
+      "token": "GXjSWDoMQkDEbhon9ALxz8chUUsVKg3x8V3NajjDpump",
+      "pair": "DkNJBoh2KngPNumX5BdEakmpX2fYPNu57xZFn6C2dRE1"
+    },
+    "at": "2026-11-28T19:05:50.073Z",
+    "trigger": "vol_spike",
+    "reconA": {
+      "run_id": "c3782fc9-a0b3-4a03-8094-021fb587d263",
+      "chain": "solana",
+      "token": "GXjSWDoMQkDEbhon9ALxz8chUUsVKg3x8V3NajjDpump",
+      "pair": "DkNJBoh2KngPNumX5BdEakmpX2fYPNu57xZFn6C2dRE1",
+      "trigger": "vol_spike",
+      "liquidity_usd": 121286.6972,
+      "vol_1h_usd": 128838.217511735,
+      "age_sec": 80786,
+      "discovered_at": 1795892750,
+      "source": "geckoterminal",
+      "source_fetched_at": 1795892750,
+      "skipped": false,
+      "reason": "vol_spike"
+    },
+    "reconB": {
+      "reason": "deterministic source evidence",
+      "provenance": {
+        "goplus": {
+          "fetched_at": 1795892756,
+          "ok": true
+        },
+        "honeypot_is": {
+          "fetched_at": 1795892756,
+          "ok": false
+        },
+        "rugcheck": {
+          "fetched_at": 1795892756,
+          "ok": true,
+          "applicable": true
+        },
+        "etherscan": {
+          "fetched_at": 1795892759,
+          "ok": false
+        }
+      },
+      "checks": {
+        "renounced": null,
+        "mint_auth_disabled": true,
+        "freeze_auth_disabled": true,
+        "lp_locked_or_burned": null,
+        "honeypot_sim_ok": null,
+        "blacklist_present": null,
+        "deployer_rugged_before": null,
+        "holder_count": null,
+        "holder_top10_pct": null,
+        "tax_bps": null
+      }
+    },
+    "stages": [
+      {
+        "stage": "scanner",
+        "status": "ok",
+        "gaps": []
+      },
+      {
+        "stage": "rug-check",
+        "status": "ok",
+        "gaps": [],
+        "detail": {
+          "run_id": "c3782fc9-a0b3-4a03-8094-021fb587d263",
+          "chain": "solana",
+          "token": "GXjSWDoMQkDEbhon9ALxz8chUUsVKg3x8V3NajjDpump",
+          "pair": "DkNJBoh2KngPNumX5BdEakmpX2fYPNu57xZFn6C2dRE1",
+          "verdict": "FAIL",
+          "checks": {
+            "renounced": false,
+            "mint_auth": true,
+            "freeze_auth": true,
+            "lp_locked_or_burned": false,
+            "honeypot": false,
+            "tax_ok": true,
+            "blacklist": true,
+            "deployer_ok": true,
+            "age_ok": true,
+            "holder_conc_ok": true
+          },
+          "reason": "ambiguous critical evidence"
+        }
+      },
+      {
+        "stage": "pipeline",
+        "status": "skipped",
+        "gaps": [
+          "risk_not_clear"
+        ]
+      }
+    ],
+    "outcome": "skipped"
+  },
+  {
+    "target": {
+      "chain": "solana",
+      "token": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "pair": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9"
+    },
+    "at": "2026-11-28T19:05:59.977Z",
+    "trigger": "vol_spike",
+    "reconA": {
+      "run_id": "c7db97f8-0f32-4f74-99f8-f2519e76c39e",
+      "chain": "solana",
+      "token": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "pair": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9",
+      "trigger": "vol_spike",
+      "liquidity_usd": 3408592.6542,
+      "vol_1h_usd": 109752.643895743,
+      "age_sec": 58709521,
+      "discovered_at": 1795892759,
+      "source": "geckoterminal",
+      "source_fetched_at": 1795892759,
+      "skipped": true,
+      "reason": "filtered"
+    },
+    "reconB": null,
+    "stages": [],
+    "outcome": "recon_a_target_absent_or_filtered"
+  }
+]

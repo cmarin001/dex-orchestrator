@@ -35,7 +35,8 @@ export class WorkerControls {
   readonly exits = new Set<string>();
   private readonly completed = new Set<string>();
   constructor(private inbox: Inbox, private riskPath: string, private cache: ReconStore, private audit: Audit,
-    private readonly liveConfigured = false, private readonly plane?:ControlPlane, private readonly revisions?:ConfigJournals) { this.safety = new SafetyGate(inbox.path); }
+    private readonly liveConfigured = false, private readonly plane?:ControlPlane, private readonly revisions?:ConfigJournals,
+    private readonly sessionId?:string) { this.safety = new SafetyGate(inbox.path); }
   private apply(command: Command) {
     const action = command.action;
     if (action.type === "phase3") this.plane?.apply(action.command, command.id);
@@ -50,14 +51,19 @@ export class WorkerControls {
     if (event.stage !== "control") return;
     const command = commandSchema.parse(event.detail);
     this.completed.add(command.id);
-    if (event.status === "ok" && command.action.type !== "phase3") this.apply(command);
+    if (event.status === "ok" && command.action.type !== "phase3" && command.action.type !== "live-execution") {
+      this.apply(command);
+    }
   }
   async drain(positions: Positions) {
     await this.plane?.expire();
     for (const cmd of await this.inbox.pending()) {
       if (!this.completed.has(cmd.id)) {
         const a = cmd.action;
-        const gap = commandGap(a, positions, this.liveConfigured, this.plane);
+        const staleArm = a.type === "live-execution" && a.enabled &&
+          this.sessionId !== undefined && cmd.worker_session_id !== this.sessionId;
+        const gap = commandGap(a, positions, this.liveConfigured, this.plane) ??
+          (staleArm ? "live_arming_session_mismatch" : null);
         if (a.type === "risk") {
           const revision = {config:a.config, actor:cmd.actor, as_of:cmd.at};
           const current = await readRisk(this.riskPath);

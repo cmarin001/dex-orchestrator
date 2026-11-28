@@ -1,0 +1,502 @@
+{
+  "strategies": [
+    {
+      "stage": "execution_mode",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "mode": "paper",
+        "chain": null,
+        "address": null
+      },
+      "at": "2026-11-28T19:07:31.390Z"
+    },
+    {
+      "stage": "worker_replay",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "position_keys": []
+      },
+      "at": "2026-11-28T19:07:31.439Z"
+    },
+    {
+      "stage": "worker_lifecycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": "running",
+      "at": "2026-11-28T19:07:31.441Z"
+    },
+    {
+      "stage": "control",
+      "status": "ok",
+      "detail": {
+        "id": "lab-solana",
+        "actor": "paper-lab",
+        "at": 1795892849110,
+        "request": "{\"mode\":\"fixed\",\"enabledChains\":[\"solana\"],\"perChainCapitalPct\":{\"solana\":1},\"assetClasses\":{\"solana\":[\"memecoin\"]},\"memecoinFilters\":{\"solana\":{\"maxAgeSec\":86400,\"minLiquidityUsd\":15000,\"maxLiquidityUsd\":500000,\"minHolders\":0,\"maxTop10Pct\":40}}}",
+        "action": {
+          "type": "phase3",
+          "command": {
+            "type": "chain",
+            "config": {
+              "mode": "fixed",
+              "enabledChains": [
+                "solana"
+              ],
+              "perChainCapitalPct": {
+                "solana": 1
+              },
+              "assetClasses": {
+                "solana": [
+                  "memecoin"
+                ]
+              },
+              "memecoinFilters": {
+                "solana": {
+                  "maxAgeSec": 86400,
+                  "minLiquidityUsd": 15000,
+                  "maxLiquidityUsd": 500000,
+                  "minHolders": 0,
+                  "maxTop10Pct": 40
+                }
+              }
+            }
+          }
+        }
+      },
+      "gaps": [],
+      "at": "2026-11-28T19:07:31.454Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 24.93
+      },
+      "at": "2026-11-28T19:07:31.469Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.73
+      },
+      "at": "2026-11-28T19:07:36.449Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.6
+      },
+      "at": "2026-11-28T19:07:41.451Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.56
+      },
+      "at": "2026-11-28T19:07:46.456Z"
+    },
+    {
+      "stage": "worker_lifecycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": "stopped",
+      "at": "2026-11-28T19:07:51.170Z"
+    }
+  ],
+  "human": [
+    {
+      "stage": "execution_mode",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "mode": "paper",
+        "chain": null,
+        "address": null
+      },
+      "at": "2026-11-28T19:07:31.499Z"
+    },
+    {
+      "stage": "worker_replay",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "position_keys": []
+      },
+      "at": "2026-11-28T19:07:31.508Z"
+    },
+    {
+      "stage": "worker_lifecycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": "running",
+      "at": "2026-11-28T19:07:31.509Z"
+    },
+    {
+      "stage": "control",
+      "status": "ok",
+      "detail": {
+        "id": "lab-solana",
+        "actor": "paper-lab",
+        "at": 1795892849122,
+        "request": "{\"mode\":\"fixed\",\"enabledChains\":[\"solana\"],\"perChainCapitalPct\":{\"solana\":1},\"assetClasses\":{\"solana\":[\"memecoin\"]},\"memecoinFilters\":{\"solana\":{\"maxAgeSec\":86400,\"minLiquidityUsd\":15000,\"maxLiquidityUsd\":500000,\"minHolders\":0,\"maxTop10Pct\":40}}}",
+        "action": {
+          "type": "phase3",
+          "command": {
+            "type": "chain",
+            "config": {
+              "mode": "fixed",
+              "enabledChains": [
+                "solana"
+              ],
+              "perChainCapitalPct": {
+                "solana": 1
+              },
+              "assetClasses": {
+                "solana": [
+                  "memecoin"
+                ]
+              },
+              "memecoinFilters": {
+                "solana": {
+                  "maxAgeSec": 86400,
+                  "minLiquidityUsd": 15000,
+                  "maxLiquidityUsd": 500000,
+                  "minHolders": 0,
+                  "maxTop10Pct": 40
+                }
+              }
+            }
+          }
+        }
+      },
+      "gaps": [],
+      "at": "2026-11-28T19:07:31.517Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 6.88
+      },
+      "at": "2026-11-28T19:07:31.520Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.5
+      },
+      "at": "2026-11-28T19:07:36.518Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.53
+      },
+      "at": "2026-11-28T19:07:41.520Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.53
+      },
+      "at": "2026-11-28T19:07:46.525Z"
+    },
+    {
+      "stage": "worker_lifecycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": "stopped",
+      "at": "2026-11-28T19:07:51.169Z"
+    }
+  ],
+  "ai": [
+    {
+      "stage": "execution_mode",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "mode": "paper",
+        "chain": null,
+        "address": null
+      },
+      "at": "2026-11-28T19:07:31.536Z"
+    },
+    {
+      "stage": "worker_replay",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "position_keys": []
+      },
+      "at": "2026-11-28T19:07:31.555Z"
+    },
+    {
+      "stage": "worker_lifecycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": "running",
+      "at": "2026-11-28T19:07:31.559Z"
+    },
+    {
+      "stage": "control",
+      "status": "ok",
+      "detail": {
+        "id": "lab-solana",
+        "actor": "paper-lab",
+        "at": 1795892849126,
+        "request": "{\"mode\":\"fixed\",\"enabledChains\":[\"solana\"],\"perChainCapitalPct\":{\"solana\":1},\"assetClasses\":{\"solana\":[\"memecoin\"]},\"memecoinFilters\":{\"solana\":{\"maxAgeSec\":86400,\"minLiquidityUsd\":15000,\"maxLiquidityUsd\":500000,\"minHolders\":0,\"maxTop10Pct\":40}}}",
+        "action": {
+          "type": "phase3",
+          "command": {
+            "type": "chain",
+            "config": {
+              "mode": "fixed",
+              "enabledChains": [
+                "solana"
+              ],
+              "perChainCapitalPct": {
+                "solana": 1
+              },
+              "assetClasses": {
+                "solana": [
+                  "memecoin"
+                ]
+              },
+              "memecoinFilters": {
+                "solana": {
+                  "maxAgeSec": 86400,
+                  "minLiquidityUsd": 15000,
+                  "maxLiquidityUsd": 500000,
+                  "minHolders": 0,
+                  "maxTop10Pct": 40
+                }
+              }
+            }
+          }
+        }
+      },
+      "gaps": [],
+      "at": "2026-11-28T19:07:31.568Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 7.43
+      },
+      "at": "2026-11-28T19:07:31.571Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.81
+      },
+      "at": "2026-11-28T19:07:36.569Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.68
+      },
+      "at": "2026-11-28T19:07:41.571Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.59
+      },
+      "at": "2026-11-28T19:07:46.575Z"
+    },
+    {
+      "stage": "worker_lifecycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": "stopped",
+      "at": "2026-11-28T19:07:51.170Z"
+    }
+  ],
+  "hybrid": [
+    {
+      "stage": "execution_mode",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "mode": "paper",
+        "chain": null,
+        "address": null
+      },
+      "at": "2026-11-28T19:07:31.393Z"
+    },
+    {
+      "stage": "worker_replay",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "position_keys": []
+      },
+      "at": "2026-11-28T19:07:31.406Z"
+    },
+    {
+      "stage": "worker_lifecycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": "running",
+      "at": "2026-11-28T19:07:31.414Z"
+    },
+    {
+      "stage": "control",
+      "status": "ok",
+      "detail": {
+        "id": "lab-solana",
+        "actor": "paper-lab",
+        "at": 1795892849129,
+        "request": "{\"mode\":\"fixed\",\"enabledChains\":[\"solana\"],\"perChainCapitalPct\":{\"solana\":1},\"assetClasses\":{\"solana\":[\"memecoin\"]},\"memecoinFilters\":{\"solana\":{\"maxAgeSec\":86400,\"minLiquidityUsd\":15000,\"maxLiquidityUsd\":500000,\"minHolders\":0,\"maxTop10Pct\":40}}}",
+        "action": {
+          "type": "phase3",
+          "command": {
+            "type": "chain",
+            "config": {
+              "mode": "fixed",
+              "enabledChains": [
+                "solana"
+              ],
+              "perChainCapitalPct": {
+                "solana": 1
+              },
+              "assetClasses": {
+                "solana": [
+                  "memecoin"
+                ]
+              },
+              "memecoinFilters": {
+                "solana": {
+                  "maxAgeSec": 86400,
+                  "minLiquidityUsd": 15000,
+                  "maxLiquidityUsd": 500000,
+                  "minHolders": 0,
+                  "maxTop10Pct": 40
+                }
+              }
+            }
+          }
+        }
+      },
+      "gaps": [],
+      "at": "2026-11-28T19:07:31.430Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 14.7
+      },
+      "at": "2026-11-28T19:07:31.434Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.58
+      },
+      "at": "2026-11-28T19:07:36.424Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.59
+      },
+      "at": "2026-11-28T19:07:41.426Z"
+    },
+    {
+      "stage": "worker_cycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": {
+        "watched": [],
+        "breaker_until": null,
+        "loop_interval_sec": 5,
+        "duration_ms": 0.66
+      },
+      "at": "2026-11-28T19:07:46.430Z"
+    },
+    {
+      "stage": "worker_lifecycle",
+      "status": "ok",
+      "gaps": [],
+      "detail": "stopped",
+      "at": "2026-11-28T19:07:51.170Z"
+    }
+  ]
+}

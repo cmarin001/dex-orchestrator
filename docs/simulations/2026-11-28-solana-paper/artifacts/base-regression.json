@@ -1,0 +1,126 @@
+{
+  "source": "https://api.geckoterminal.com/api/v2/networks/base/new_pools?page=1",
+  "capturedAt": "2026-11-28T19:04:10.531Z",
+  "rows": [
+    {
+      "pair": "0x6d5208b7bcf935ba407443b2cf6ed5c6d3d72e6de9c6d99998eee0298938a86a",
+      "venue": "o1-launchpad",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0x4d8a620fd08251a7b8405869727125d314bc7ac1",
+      "venue": "uniswap-v2-base",
+      "idBytes": 20,
+      "acceptedAsTarget": true
+    },
+    {
+      "pair": "0x0b38bfd2ae791a050ab27b016fe0867766edf5a202bb4548f494f7573e2a3a5e",
+      "venue": "o1-launchpad",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0x455e9ccaebbad54f0296821459bbeb04945b28e2997593a0823b5680bbffb119",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0xe59fcc8cdf039e11dbbdc74d7e11b268e7b39e6b",
+      "venue": "uniswap-v2-base",
+      "idBytes": 20,
+      "acceptedAsTarget": true
+    },
+    {
+      "pair": "0x43216fbe04d749d428871208d9fc2ac7d6b2c2023ce33d185ddce3d138ec4edc",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0x2fd323346a1aff5c7abe44490dfda13a1b8e96c2",
+      "venue": "uniswap-v2-base",
+      "idBytes": 20,
+      "acceptedAsTarget": true
+    },
+    {
+      "pair": "0xc09919e4087ec8986b77c8ff04bea0e2e15d5edf",
+      "venue": "uniswap-v2-base",
+      "idBytes": 20,
+      "acceptedAsTarget": true
+    },
+    {
+      "pair": "0xc330ab20eb2d03101c8e2ec87d6548d1bdd8f221df38c2985e81eba57dc40258",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0x9940dc9a4d021309211060852ed471a7e6e3e832",
+      "venue": "uniswap-v2-base",
+      "idBytes": 20,
+      "acceptedAsTarget": true
+    },
+    {
+      "pair": "0xb60686d92d010a002cfea61b74015a687fa3869b9b5fef39bbf56cd2b6de6db1",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0x3319ef2eecd5d7c3ce153a2c7f90e47fb9cec36b",
+      "venue": "uniswap-v2-base",
+      "idBytes": 20,
+      "acceptedAsTarget": true
+    },
+    {
+      "pair": "0x4f307616f31430c29dc60d47fb7e003188a62a4fb23c1ea25f1a7824673827d7",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0xac3916434bd521eb16ae138915974cecc0acdf2a9a08516896898d3127863868",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0x15831cf7e226174503ee336f8042c73d2d707393",
+      "venue": "uniswap-v2-base",
+      "idBytes": 20,
+      "acceptedAsTarget": true
+    },
+    {
+      "pair": "0xcd2ead339070bf3a10d894b3badc30b1f54ee00db50cdcd564ab83235e62c73b",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0x120d6ce35e80df23f74545749befab259d98d75020b999e2c46e82ee39c671e8",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0xc6d5f213ea1bcea1eed6b2ada3113ce35bf67b6a",
+      "venue": "uniswap-v2-base",
+      "idBytes": 20,
+      "acceptedAsTarget": true
+    },
+    {
+      "pair": "0x3f6fa73482e24166723adcc6b187d6ca50be39866f1eba4fad0edff5b453f2a9",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    },
+    {
+      "pair": "0xaa1270ac0e2c8de77cd014cab38193e4af23b0550c5079094ba501844bbbba99",
+      "venue": "uniswap-v4-base",
+      "idBytes": 32,
+      "acceptedAsTarget": false
+    }
+  ]
+}
