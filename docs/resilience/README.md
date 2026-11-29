@@ -15,6 +15,8 @@
 
 ## Evidence and operations
 
+- [Phase II checkpoint and evidence](phase-ii/README.md)
+
 - [Architecture and financial invariants](architecture-and-invariants.md)
 - [Fault campaign, status matrix and reproducibility](campaign.md)
 - [Incident response, exits and financial recovery gates](recovery.md)

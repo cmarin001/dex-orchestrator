@@ -11,7 +11,7 @@ import { logger } from "../agents/logger.js";
 import { defaultRisk } from "../../schemas/risk-config.js";
 import type { RiskConfig } from "../../schemas/risk-config.js";
 import type { ExitPolicy } from "../../schemas/exit-policy.js";
-import { rugCheck, requireRugCheckPass } from "../agents/rug-check.js";
+import { hasAdverseSecurityEvidence, rugCheck, requireRugCheckPass } from "../agents/rug-check.js";
 import { scanner } from "../agents/scanner.js";
 import type { LogHop } from "../../schemas/logger.js";
 import { riskBudget, sizer } from "../agents/sizer.js";
@@ -111,7 +111,7 @@ export async function runCandidate(input: Merged, dependencies: Pipeline, ranked
   if (sources_disagree) return skip("critical_source_conflict");
   const risk = await rugCheck(call, identity, { ...scan, checks_raw });
   await record("rug-check", risk);
-  if (risk.verdict === "FAIL") dependencies.rejectRecon?.(identity);
+  if (risk.verdict === "FAIL" && hasAdverseSecurityEvidence(checks_raw)) dependencies.rejectRecon?.(identity);
   let pass;
   try { pass = requireRugCheckPass(assessment, risk, checks_raw, age_sec); }
   catch (error) {

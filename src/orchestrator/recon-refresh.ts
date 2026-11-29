@@ -10,22 +10,27 @@ import { dexScreenerMarks } from "../market-data/dexscreener.js";
 import { reconA, reconWatchedPool } from "../agents/recon-a.js";
 import { reconB } from "../agents/recon-b.js";
 import type { ReconStore } from "../cache/contract.js";
-import { reconKey } from "../cache/merge.js";
-import { failureKind, log, withLogContext } from "../logging/operational.js";
+import { NEW_TTL_MS, WATCHED_TTL_MS, reconKey } from "../cache/merge.js";
+import { elapsed, failureKind, log, startTimer, withLogContext } from "../logging/operational.js";
 import { discover } from "../tools/discovery.js";
 import type { LoopOptions } from "./loop.js";
 import type { Pipeline } from "./pipeline.js";
 import { CandidateError } from "./errors.js";
 
 const discoveryIntervalMs = 60_000;
-const watchedIntervalMs = 300_000;
-const retryIntervalMs = 600_000;
+const minimumWakeMs = 5_000;
+// Start the next collection before the oldest observation becomes ineligible.
+export const reconRefreshInterval = (watched: boolean) => (watched ? WATCHED_TTL_MS : NEW_TTL_MS) * 0.75;
 const marketLimits = {min_liquidity_usd:15000,min_vol_1h_usd:10000,min_age_sec:600,max_age_sec:86400};
-type Schedule = { target: Target; watched: boolean; trigger: MarketSnapshot["trigger"]; starts: number; due: number; momentumWatching?:boolean };
+type Schedule = { target: Target; watched: boolean; trigger: MarketSnapshot["trigger"]; due: number; momentumWatching?:boolean };
 
 export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cache: ReconStore, signal: AbortSignal) {
   const schedules = new Map<string, Schedule>();
   let baseline: Awaited<ReturnType<typeof discover>>["statistics"] | undefined;
+  let discoveryDue = 0;
+  const request: typeof fetch = (input, init) => fetch(input, {
+    ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal,
+  });
   while (!signal.aborted) {
     const started = Date.now();
     const watched = new Map<string, Target>();
@@ -37,7 +42,7 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
       if (pipeline.mode && !pipeline.mode.chain.enabledChains.includes(target.chain) && !pipeline.positions.get(target)) continue;
       const existing = schedules.get(key);
       if (!existing?.watched || existing.target.pair !== target.pair) {
-        schedules.set(key, { target, watched: true, trigger: "new_pair", starts: 0, due: started });
+        schedules.set(key, { target, watched: true, trigger: "new_pair", due: started });
       }
     }
     for (const [key, item] of schedules) {
@@ -46,11 +51,12 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
         cache.remove(item.target);
       }
     }
-    if (options.discovery) {
+    if (options.discovery && started >= discoveryDue) {
+      discoveryDue = started + discoveryIntervalMs;
       try {
         const scopeNow = pipeline.mode ? {...options.discovery,sources:options.discovery.sources.filter(source=>
           pipeline.mode!.chain.enabledChains.includes(source.chain))} : options.discovery;
-        const found = await discover(scopeNow, undefined, baseline);
+        const found = await discover(scopeNow, request, baseline);
         baseline = found.statistics;
         const scope = {
           chains: [...new Set(found.scope.sources.map(({ chain }) => chain))],
@@ -66,7 +72,7 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
         for (const { chain, token, pair, trigger } of found.targets) {
           const target = { chain, token, pair };
           const key = reconKey(target);
-          if (!schedules.has(key)) schedules.set(key, { target, watched: false, trigger, starts: 0, due: started });
+          if (!schedules.has(key)) schedules.set(key, { target, watched: false, trigger, due: started });
         }
         log("info", "discovery.completed", { count: scope.pools_scanned });
         await pipeline.audit({
@@ -98,20 +104,15 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
     for (const item of schedules.values()) cache.track(item.target, item.watched);
     for (const item of schedules.values()) {
       if (signal.aborted) break;
-      if (cache.isRejected(item.target)) {
-        item.starts = 0;
-        item.due = started;
-        continue;
-      }
+      if (cache.isRejected(item.target)) continue;
       const revisit=activelyDiscovered.has(reconKey(item.target));
       if (revisit && !item.momentumWatching) item.due=Math.min(started,item.due);
       item.momentumWatching=revisit;
       if (item.due > started || (!item.watched && !baseline?.has(item.target.chain + ":" + item.target.pair))) continue;
-      item.starts += 1;
-      item.due = revisit ? started+discoveryIntervalMs :
-        item.watched ? started + (pipeline.mode ? 60_000 : watchedIntervalMs) : item.starts === 1 ? started + retryIntervalMs : Infinity;
+      item.due = Date.now() + (revisit ? discoveryIntervalMs : reconRefreshInterval(item.watched));
       const identity = { ...item.target, run_id: randomUUID() };
       await withLogContext({ run_id: identity.run_id, chain: identity.chain }, async () => {
+        const reconStarted = startTimer();
         const mode = item.trigger === "new_pair" ? "new_pairs" : item.trigger;
         let gaps: string[] = [],
           reasons: string[] = [];
@@ -122,14 +123,12 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
             modes: [mode],
             seen: [],
             config: marketLimits,
-          });
+          }, request);
           let row = rows.find(
             (r) => !("status" in r) && !r.skipped && r.token === identity.token && r.pair === identity.pair,
           );
           if (!row && item.watched && !signal.aborted) {
-            row = await reconWatchedPool(identity,marketLimits,(input,init)=>fetch(input,{
-              ...init,signal:init?.signal ? AbortSignal.any([signal,init.signal]) : signal,
-            }));
+            row = await reconWatchedPool(identity, marketLimits, request);
           }
           if (!row || "status" in row) throw new Error("No matching market observation");
           const sourceTime = row.source_fetched_at * 1000;
@@ -152,7 +151,7 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
               pipeline.call,
               identity,
               row.age_sec,
-              fetch,
+              request,
               options.goPlusAccessToken,
               options.etherscanApiKey,
             );
@@ -198,7 +197,8 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
           gaps,
           detail: { reasons },
         });
-        const actions = socialActions([identity.token], 60, fetch, options.social);
+        log("info", "recon.completed", { outcome: gaps.length ? "failed" : "ok", duration_ms: elapsed(reconStarted) });
+        const actions = socialActions([identity.token], 60, request, options.social);
         if (actions.length && !signal.aborted && !gaps.length && (!pipeline.mode || pipeline.mode.usesModels())) {
           try {
             const social = await reconC(
@@ -220,7 +220,10 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
         }
       });
     }
-    await sleep(Math.max(0, started + discoveryIntervalMs - Date.now()), undefined, { signal }).catch(
+    const next = [...schedules.values()].reduce((due, item) =>
+      !cache.isRejected(item.target) && (item.watched || baseline?.has(item.target.chain + ":" + item.target.pair))
+        ? Math.min(due, item.due) : due, options.discovery ? discoveryDue : started + discoveryIntervalMs);
+    await sleep(Math.max(minimumWakeMs, next - Date.now()), undefined, { signal }).catch(
       (error: unknown) => {
         if (!signal.aborted) throw error;
       },

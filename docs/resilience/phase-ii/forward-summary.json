@@ -1,0 +1,100 @@
+{
+  "runs": [
+    {
+      "mode": "baseline",
+      "startedAt": "2026-11-29T00:10:43.827Z",
+      "lastAuditedAt": "2026-11-29T00:11:43.882Z",
+      "stoppedAt": null,
+      "durationLowerBoundMs": 60055,
+      "discovery": [
+        {
+          "chains": [
+            "base"
+          ],
+          "triggers": [
+            "new_pair",
+            "vol_spike",
+            "liq_spike"
+          ],
+          "pools_scanned": 20,
+          "counts": {
+            "base": 20
+          }
+        }
+      ],
+      "candidateEvaluations": 0,
+      "distinctPoolsEvaluated": 0,
+      "pipelineGaps": {},
+      "reconReasons": {},
+      "reconTimingSamplesMs": [],
+      "rugChecks": 0,
+      "fills": 0,
+      "closes": 0
+    },
+    {
+      "mode": "patched",
+      "startedAt": "2026-11-29T00:14:01.909Z",
+      "lastAuditedAt": "2026-11-29T00:15:45.414Z",
+      "stoppedAt": "2026-11-29T00:15:45.414Z",
+      "durationLowerBoundMs": 103505,
+      "discovery": [
+        {
+          "chains": [
+            "base"
+          ],
+          "triggers": [
+            "new_pair",
+            "vol_spike",
+            "liq_spike"
+          ],
+          "pools_scanned": 20,
+          "counts": {
+            "base": 20
+          }
+        },
+        {
+          "chains": [
+            "solana"
+          ],
+          "triggers": [
+            "new_pair",
+            "vol_spike",
+            "liq_spike"
+          ],
+          "pools_scanned": 20,
+          "counts": {
+            "solana": 20
+          }
+        }
+      ],
+      "candidateEvaluations": 56,
+      "distinctPoolsEvaluated": 7,
+      "pipelineGaps": {
+        "recon_a_missing": 36,
+        "stale_recon": 16,
+        "risk_not_clear": 4
+      },
+      "reconReasons": {
+        "watched_pool_evidence_invalid": 1,
+        "watched_pool_provider_unavailable": 2,
+        "watched_pool_liquidity_filtered": 2,
+        "deterministic source evidence": 1,
+        "watched_pool_age_filtered": 1
+      },
+      "reconTimingSamplesMs": [
+        305.75,
+        70.21,
+        4257.89,
+        3665.5,
+        8188.95,
+        3364.5,
+        3731.27
+      ],
+      "rugChecks": 4,
+      "fills": 0,
+      "closes": 0
+    }
+  ],
+  "latencyPercentiles": null,
+  "latencyNote": "Small and provider-dependent sample. Funnel counts contain repeat evaluations."
+}
