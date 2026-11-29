@@ -1,0 +1,240 @@
+{
+  "basis": "Read-only sequential SOL/USDC reference quotes, reverse sized to entry minimum",
+  "status": "SENSITIVITY_ONLY",
+  "actualWalletAffordability": null,
+  "priorityFees": null,
+  "refundableRentReserve": null,
+  "failureCosts": null,
+  "operatingCost": null,
+  "method": "ceil(max(0,(input+unquoted fees)/reverse minimum - 1)*10000)",
+  "rows": [
+    {
+      "sizeLamports": 1000000,
+      "affordability": null,
+      "entry": {
+        "at": "2026-11-29T00:17:43.680Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152457,
+          "expectedOut": "70316",
+          "minimumOut": "69965",
+          "priceImpactPct": "0"
+        }
+      },
+      "exit": {
+        "at": "2026-11-29T00:17:48.602Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152458,
+          "expectedOut": "995250",
+          "minimumOut": "990274",
+          "priceImpactPct": "0"
+        }
+      },
+      "modeledBreakEvenBps": [
+        {
+          "additionalFeeLamports": 10000,
+          "requiredImprovementBps": 200
+        },
+        {
+          "additionalFeeLamports": 20000,
+          "requiredImprovementBps": 301
+        },
+        {
+          "additionalFeeLamports": 50000,
+          "requiredImprovementBps": 604
+        }
+      ]
+    },
+    {
+      "sizeLamports": 2500000,
+      "affordability": null,
+      "entry": {
+        "at": "2026-11-29T00:17:48.706Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152476,
+          "expectedOut": "175761",
+          "minimumOut": "174883",
+          "priceImpactPct": "0"
+        }
+      },
+      "exit": {
+        "at": "2026-11-29T00:17:52.621Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152476,
+          "expectedOut": "2489932",
+          "minimumOut": "2477483",
+          "priceImpactPct": "0"
+        }
+      },
+      "modeledBreakEvenBps": [
+        {
+          "additionalFeeLamports": 10000,
+          "requiredImprovementBps": 132
+        },
+        {
+          "additionalFeeLamports": 20000,
+          "requiredImprovementBps": 172
+        },
+        {
+          "additionalFeeLamports": 50000,
+          "requiredImprovementBps": 293
+        }
+      ]
+    },
+    {
+      "sizeLamports": 5000000,
+      "affordability": null,
+      "entry": {
+        "at": "2026-11-29T00:17:52.727Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152477,
+          "expectedOut": "351505",
+          "minimumOut": "349748",
+          "priceImpactPct": "0"
+        }
+      },
+      "exit": {
+        "at": "2026-11-29T00:17:52.832Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152477,
+          "expectedOut": "4979636",
+          "minimumOut": "4954738",
+          "priceImpactPct": "0"
+        }
+      },
+      "modeledBreakEvenBps": [
+        {
+          "additionalFeeLamports": 10000,
+          "requiredImprovementBps": 112
+        },
+        {
+          "additionalFeeLamports": 20000,
+          "requiredImprovementBps": 132
+        },
+        {
+          "additionalFeeLamports": 50000,
+          "requiredImprovementBps": 193
+        }
+      ]
+    },
+    {
+      "sizeLamports": 10000000,
+      "affordability": null,
+      "entry": {
+        "at": "2026-11-29T00:17:52.939Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152478,
+          "expectedOut": "702970",
+          "minimumOut": "699456",
+          "priceImpactPct": "0"
+        }
+      },
+      "exit": {
+        "at": "2026-11-29T00:17:53.046Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152479,
+          "expectedOut": "9951113",
+          "minimumOut": "9901358",
+          "priceImpactPct": "0.0000270525997462909374186415"
+        }
+      },
+      "modeledBreakEvenBps": [
+        {
+          "additionalFeeLamports": 10000,
+          "requiredImprovementBps": 110
+        },
+        {
+          "additionalFeeLamports": 20000,
+          "requiredImprovementBps": 120
+        },
+        {
+          "additionalFeeLamports": 50000,
+          "requiredImprovementBps": 151
+        }
+      ]
+    },
+    {
+      "sizeLamports": 20000000,
+      "affordability": null,
+      "entry": {
+        "at": "2026-11-29T00:17:53.153Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152479,
+          "expectedOut": "1405805",
+          "minimumOut": "1398776",
+          "priceImpactPct": "0"
+        }
+      },
+      "exit": {
+        "at": "2026-11-29T00:17:53.262Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152479,
+          "expectedOut": "19900056",
+          "minimumOut": "19800556",
+          "priceImpactPct": "0.0000388680488463593662074343"
+        }
+      },
+      "modeledBreakEvenBps": [
+        {
+          "additionalFeeLamports": 10000,
+          "requiredImprovementBps": 106
+        },
+        {
+          "additionalFeeLamports": 20000,
+          "requiredImprovementBps": 111
+        },
+        {
+          "additionalFeeLamports": 50000,
+          "requiredImprovementBps": 126
+        }
+      ]
+    },
+    {
+      "sizeLamports": 50000000,
+      "affordability": null,
+      "entry": {
+        "at": "2026-11-29T00:17:53.366Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152480,
+          "expectedOut": "3514695",
+          "minimumOut": "3497122",
+          "priceImpactPct": "0"
+        }
+      },
+      "exit": {
+        "at": "2026-11-29T00:17:53.471Z",
+        "status": 200,
+        "quote": {
+          "contextSlot": 475152480,
+          "expectedOut": "49750873",
+          "minimumOut": "49502119",
+          "priceImpactPct": "0.0000342044841556112114977252"
+        }
+      },
+      "modeledBreakEvenBps": [
+        {
+          "additionalFeeLamports": 10000,
+          "requiredImprovementBps": 103
+        },
+        {
+          "additionalFeeLamports": 20000,
+          "requiredImprovementBps": 105
+        },
+        {
+          "additionalFeeLamports": 50000,
+          "requiredImprovementBps": 111
+        }
+      ]
+    }
+  ]
+}

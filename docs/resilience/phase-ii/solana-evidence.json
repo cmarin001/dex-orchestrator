@@ -1,0 +1,58 @@
+{
+  "observedAt": "2026-11-29T00:15:05.948Z",
+  "pool": "HJPjoWUrhoZzkNfRpHuieeFk9WcZWjwy6PBjZ81ngndJ",
+  "baseMint": "So11111111111111111111111111111111111111112",
+  "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "amountIn": "10000000",
+  "contextSlot": 475151683,
+  "probes": [
+    {
+      "source": "accounts",
+      "observedAt": 1795911302255,
+      "durationMs": 3687,
+      "http": 200
+    },
+    {
+      "source": "exitQuote",
+      "observedAt": 1795911302262,
+      "durationMs": 2899,
+      "http": 200
+    }
+  ],
+  "evidence": {
+    "poolIdentity": {
+      "status": "VERIFIED",
+      "reason": "whirlpool_pda_mints_and_active_liquidity"
+    },
+    "baseMint": {
+      "status": "VERIFIED",
+      "reason": "legacy_mint_without_mutable_authorities",
+      "decimals": 9
+    },
+    "quoteMint": {
+      "status": "REJECTED",
+      "reason": "mint_or_freeze_authority_present",
+      "decimals": 6
+    },
+    "exitRoute": {
+      "status": "UNSUPPORTED",
+      "reason": "quote_is_not_exact_pool_evidence"
+    },
+    "quoteFields": {
+      "contextSlot": 475151681,
+      "amountIn": "10000000",
+      "amountOut": "703424",
+      "minimumOut": "699907",
+      "routeLegs": 1
+    },
+    "quoteValidationIssues": [],
+    "transactionSimulation": {
+      "status": "UNKNOWN",
+      "reason": "unsigned_execution_simulation_not_performed"
+    },
+    "poolSellability": {
+      "status": "UNKNOWN",
+      "reason": "route_and_identity_do_not_prove_sellability"
+    }
+  }
+}

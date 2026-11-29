@@ -8,18 +8,23 @@ import { scannerRowSchema } from "../../schemas/scanner.js";
 import { matchesIdentity, type CallAgent } from "./call.js";
 
 export const rugInput = scannerRowSchema.extend({ checks_raw: checksRawSchema });
+const critical = ["renounced", "mint_auth_disabled", "freeze_auth_disabled", "lp_locked_or_burned", "honeypot_sim_ok"] as const;
+
+export function hasMissingCriticalEvidence(raw: RugChecksRaw) {
+  return critical.some(field => raw[field] == null);
+}
+
+export function hasAdverseSecurityEvidence(raw: RugChecksRaw) {
+  return critical.some(field => raw[field] === false) ||
+    raw.blacklist_present === true || raw.deployer_rugged_before === true ||
+    (raw.tax_bps ?? 0) > 1000 || (raw.holder_top10_pct ?? 0) > 40;
+}
+
 export function rugCheck(call: CallAgent, identity: Handoff, candidate: z.input<typeof rugInput>) {
   const data = rugInput.parse(candidate);
   const checks = safetyChecks(data.checks_raw, data.age_sec);
   const failed = Object.values(checks).includes(false);
-  const critical = [
-    "renounced",
-    "mint_auth_disabled",
-    "freeze_auth_disabled",
-    "lp_locked_or_burned",
-    "honeypot_sim_ok",
-  ] as const;
-  const missingCritical = critical.some((field) => data.checks_raw[field] == null);
+  const missingCritical = hasMissingCriticalEvidence(data.checks_raw);
   const missingOptional = ["tax_bps", "blacklist_present", "deployer_rugged_before", "holder_top10_pct"].some(
     (field) => data.checks_raw[field as keyof typeof data.checks_raw] == null,
   );

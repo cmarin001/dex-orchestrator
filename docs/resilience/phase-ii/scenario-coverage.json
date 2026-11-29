@@ -1,0 +1,36 @@
+{
+  "commit": "38c88261ad32e33e7ddc60e52007a95f6c4ebcc5",
+  "revisionKey": "5e3acc49130760c5f4e509b1742d99248a07114835633625a88adfbcff1974e0",
+  "byMode": {
+    "ai-off": {
+      "NOT_RUN": 2394,
+      "PARTIALLY_EXECUTED": 6,
+      "PASSED": 0,
+      "FAILED": 0,
+      "BLOCKED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "ai-mock": {
+      "NOT_RUN": 2394,
+      "PARTIALLY_EXECUTED": 6,
+      "PASSED": 0,
+      "FAILED": 0,
+      "BLOCKED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "real-provider": {
+      "NOT_RUN": 0,
+      "PARTIALLY_EXECUTED": 0,
+      "PASSED": 0,
+      "FAILED": 0,
+      "BLOCKED": 2400,
+      "NOT_APPLICABLE": 0
+    }
+  },
+  "catalogCases": 2400,
+  "executionCoverage": 0.0025,
+  "assertionCoverage": null,
+  "fullyPassedRate": 0,
+  "nextIncomplete": "MARKET-01-PRE-ONE",
+  "checkpointScope": "Reuse completed scoped test batch only. Unimplemented catalog entries require additional executors."
+}

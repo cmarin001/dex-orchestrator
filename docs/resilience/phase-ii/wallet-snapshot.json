@@ -1,0 +1,34 @@
+{
+  "status": "BLOCKED",
+  "reason": "repository_candidate_has_no_verified_deployment_binding",
+  "source": "Solana public mainnet RPC, finalized",
+  "candidateNative": {
+    "at": "2026-11-29T00:15:20.357Z",
+    "http": 200,
+    "slot": 475151772,
+    "lamports": 228840531
+  },
+  "candidateHoldings": [
+    {
+      "at": "2026-11-29T00:15:20.366Z",
+      "http": 200,
+      "slot": 475151772,
+      "program": "legacy",
+      "nonzeroAccounts": 2,
+      "usdcAtomic": "0"
+    },
+    {
+      "at": "2026-11-29T00:15:20.367Z",
+      "http": 200,
+      "slot": 475151772,
+      "program": "token2022",
+      "nonzeroAccounts": 5,
+      "usdcAtomic": "0"
+    }
+  ],
+  "activeWalletAddress": null,
+  "spendableCapital": null,
+  "feeReserves": null,
+  "liquidatableValue": null,
+  "portfolioEquity": null
+}

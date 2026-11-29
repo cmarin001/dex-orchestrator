@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: CHAIN-02-PEND-ONE ai-off
+ok 1 - CHAIN-02-PEND-ONE ai-off
+  ---
+  duration_ms: 28.901724
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"CHAIN-02-PEND-ONE","mode":"ai-off","verdict":"PASS","elapsedMs":26,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":0,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":1,"sign":1,"send":1,"receipt":3},"modelCalls":0,"open":1,"committedCents":100,"freeCapitalCents":9900,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[{"stage":"live_intent","status":"ok","gaps":[],"intent":"a2851c04-3089-46ba-898b-3c64deb4b1b7"},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet_simulation","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"a2851c04-3089-46ba-898b-3c64deb4b1b7"}],"mockedNativeFees":["1"]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: CHAIN-02-PEND-ONE ai-mock
+ok 2 - CHAIN-02-PEND-ONE ai-mock
+  ---
+  duration_ms: 12.332193
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"CHAIN-02-PEND-ONE","mode":"ai-mock","verdict":"PASS","elapsedMs":11,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":1,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":1,"sign":1,"send":1,"receipt":3},"modelCalls":1,"open":1,"committedCents":100,"freeCapitalCents":9900,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[{"stage":"live_intent","status":"ok","gaps":[],"intent":"a2851c04-3089-46ba-898b-3c64deb4b1b7"},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet_simulation","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"a2851c04-3089-46ba-898b-3c64deb4b1b7"}],"mockedNativeFees":["1"]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: LEDGER-02-PEND-ONE ai-off
+ok 3 - LEDGER-02-PEND-ONE ai-off
+  ---
+  duration_ms: 13.599389
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"LEDGER-02-PEND-ONE","mode":"ai-off","verdict":"PASS","elapsedMs":12,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":0,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":1,"sign":1,"send":1,"receipt":2},"modelCalls":0,"open":1,"committedCents":100,"freeCapitalCents":9900,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[{"stage":"live_intent","status":"ok","gaps":[],"intent":"a2851c04-3089-46ba-898b-3c64deb4b1b7"},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet_simulation","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"a2851c04-3089-46ba-898b-3c64deb4b1b7"}],"mockedNativeFees":["1"]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: LEDGER-02-PEND-ONE ai-mock
+ok 4 - LEDGER-02-PEND-ONE ai-mock
+  ---
+  duration_ms: 10.722591
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"LEDGER-02-PEND-ONE","mode":"ai-mock","verdict":"PASS","elapsedMs":10,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":1,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":1,"sign":1,"send":1,"receipt":2},"modelCalls":1,"open":1,"committedCents":100,"freeCapitalCents":9900,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[{"stage":"live_intent","status":"ok","gaps":[],"intent":"a2851c04-3089-46ba-898b-3c64deb4b1b7"},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet_simulation","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"a2851c04-3089-46ba-898b-3c64deb4b1b7"}],"mockedNativeFees":["1"]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: RISK-08-BOOT-ONE ai-off
+ok 5 - RISK-08-BOOT-ONE ai-off
+  ---
+  duration_ms: 20.659095
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"RISK-08-BOOT-ONE","mode":"ai-off","verdict":"PASS","elapsedMs":19,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":0,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":1,"sign":1,"send":1,"receipt":2},"modelCalls":0,"open":2,"committedCents":200,"freeCapitalCents":9800,"markedEquityCents":10000,"realizedTrades":0,"state":"reduce_only","events":[{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"candidate"},{"stage":"live_intent","status":"ok","gaps":[],"intent":"c9755325-5857-4855-81a2-7c9bf5105cdb"},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet_simulation","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"control","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"c9755325-5857-4855-81a2-7c9bf5105cdb"},{"stage":"live_intent","status":"ok","gaps":[],"intent":"d8c2ccdc-d703-492a-8ea3-d804ced048e1"},{"stage":"live_settled","status":"failed","gaps":["REDUCE_ONLY_VIOLATION"],"intent":"d8c2ccdc-d703-492a-8ea3-d804ced048e1"}],"mockedNativeFees":["1"]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: RISK-08-BOOT-ONE ai-mock
+ok 6 - RISK-08-BOOT-ONE ai-mock
+  ---
+  duration_ms: 14.684689
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"RISK-08-BOOT-ONE","mode":"ai-mock","verdict":"PASS","elapsedMs":13,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":1,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":1,"sign":1,"send":1,"receipt":2},"modelCalls":1,"open":2,"committedCents":200,"freeCapitalCents":9800,"markedEquityCents":10000,"realizedTrades":0,"state":"reduce_only","events":[{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"candidate"},{"stage":"live_intent","status":"ok","gaps":[],"intent":"c9755325-5857-4855-81a2-7c9bf5105cdb"},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet_simulation","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"control","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"c9755325-5857-4855-81a2-7c9bf5105cdb"},{"stage":"live_intent","status":"ok","gaps":[],"intent":"d8c2ccdc-d703-492a-8ea3-d804ced048e1"},{"stage":"live_settled","status":"failed","gaps":["REDUCE_ONLY_VIOLATION"],"intent":"d8c2ccdc-d703-492a-8ea3-d804ced048e1"}],"mockedNativeFees":["1"]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: ROUTE-04-EXIT-ONE ai-off
+ok 7 - ROUTE-04-EXIT-ONE ai-off
+  ---
+  duration_ms: 7.818471
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"ROUTE-04-EXIT-ONE","mode":"ai-off","verdict":"PASS","elapsedMs":7,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":0,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":1,"sign":0,"send":0,"receipt":0},"modelCalls":0,"open":1,"committedCents":100,"freeCapitalCents":9900,"markedEquityCents":10000,"realizedTrades":0,"state":"reduce_only","events":[{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"candidate"},{"stage":"live_intent","status":"ok","gaps":[],"intent":"29795a49-02ff-4724-973d-4537068870bc"},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"live_settled","status":"failed","gaps":["QUOTE_UNAVAILABLE"],"intent":"29795a49-02ff-4724-973d-4537068870bc"}],"mockedNativeFees":[]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: ROUTE-04-EXIT-ONE ai-mock
+ok 8 - ROUTE-04-EXIT-ONE ai-mock
+  ---
+  duration_ms: 7.12044
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"ROUTE-04-EXIT-ONE","mode":"ai-mock","verdict":"PASS","elapsedMs":6,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":1,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":1,"sign":0,"send":0,"receipt":0},"modelCalls":1,"open":1,"committedCents":100,"freeCapitalCents":9900,"markedEquityCents":10000,"realizedTrades":0,"state":"reduce_only","events":[{"stage":"live_settled","status":"live_fill","gaps":[],"intent":"candidate"},{"stage":"live_intent","status":"ok","gaps":[],"intent":"0a87b0d6-f458-4c05-be1c-74725f15c146"},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"wallet","status":"ok","gaps":[]},{"stage":"live_settled","status":"failed","gaps":["QUOTE_UNAVAILABLE"],"intent":"0a87b0d6-f458-4c05-be1c-74725f15c146"}],"mockedNativeFees":[]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: INFRA-03-PRE-ONE ai-off
+ok 9 - INFRA-03-PRE-ONE ai-off
+  ---
+  duration_ms: 3.211151
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"INFRA-03-PRE-ONE","mode":"ai-off","verdict":"PASS","elapsedMs":3,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":0,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":0,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: INFRA-03-PRE-ONE ai-mock
+ok 10 - INFRA-03-PRE-ONE ai-mock
+  ---
+  duration_ms: 3.009346
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"INFRA-03-PRE-ONE","mode":"ai-mock","verdict":"PASS","elapsedMs":3,"before":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":1,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"after":{"counts":{"prepare":0,"sign":0,"send":0,"receipt":0},"modelCalls":1,"open":0,"committedCents":0,"freeCapitalCents":10000,"markedEquityCents":10000,"realizedTrades":0,"state":"normal","events":[],"mockedNativeFees":[]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: campaign oracle detects a deliberately disconnected protective latch
+ok 11 - campaign oracle detects a deliberately disconnected protective latch
+  ---
+  duration_ms: 9.677215
+  type: 'test'
+  ...
+# Subtest: DATA-06-PRE-ONE ai-off
+ok 12 - DATA-06-PRE-ONE ai-off
+  ---
+  duration_ms: 41.206598
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"DATA-06-PRE-ONE","mode":"ai-off","verdict":"PASS","elapsedMs":40,"before":{"open":0,"markedEquityCents":100000},"after":{"open":0,"markedEquityCents":100000,"source":"dexscreener","modelCalls":0,"requests":["/api/v2/networks/base/new_pools","/api/v2/networks/base/pools/0x2222222222222222222222222222222222222222","/latest/dex/pairs/base/0x2222222222222222222222222222222222222222","/api/v1/token_security/8453","/v2/IsHoneypot"],"recon":[{"status":"ok","gaps":[]}]},"provider":"fixture-only","seed":"fixed-fixture"}
+# Subtest: DATA-06-PRE-ONE ai-mock
+ok 13 - DATA-06-PRE-ONE ai-mock
+  ---
+  duration_ms: 11.803831
+  type: 'test'
+  ...
+# DEX_RESILIENCE {"caseId":"DATA-06-PRE-ONE","mode":"ai-mock","verdict":"PASS","elapsedMs":11,"before":{"open":0,"markedEquityCents":100000},"after":{"open":0,"markedEquityCents":100000,"source":"dexscreener","modelCalls":2,"requests":["/api/v2/networks/base/new_pools","/api/v2/networks/base/pools/0x2222222222222222222222222222222222222222","/latest/dex/pairs/base/0x2222222222222222222222222222222222222222","/api/v1/token_security/8453","/v2/IsHoneypot"],"recon":[{"status":"ok","gaps":[]}]},"provider":"fixture-only","seed":"fixed-fixture"}
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 820.135373

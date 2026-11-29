@@ -1,0 +1,14 @@
+{
+  "status": "BLOCKED",
+  "reason": "No verified active wallet or completed representative forward trades",
+  "horizons": {
+    "1h": null,
+    "24h": null,
+    "7d": null,
+    "30d": null,
+    "90d": null
+  },
+  "confidenceInterval": null,
+  "riskOfCapitalExhaustion": null,
+  "sensitivity": "cost-analysis.json"
+}

@@ -1,0 +1,45 @@
+{
+  "sourceBase": "38c88261ad32e33e7ddc60e52007a95f6c4ebcc5",
+  "node": "v24.22.3",
+  "configSha256": "ef9ba043a3d474425d6733d769440b03e93e56e7fbe41aaf92c9be39719ad3d9",
+  "mode": "isolated paper",
+  "currency": "USD for virtual worker; lamports for quote sensitivity",
+  "localTimezone": "America/Bogota",
+  "venueQuoteRequests": "read-only",
+  "walletSigningRequests": 0,
+  "broadcastRequests": 0,
+  "deployedWalletVerified": false,
+  "caseRunnerSha256": "eb3f12832eb71e414ee5360c26f670d069bf953550be00aaa48dee5eb93ab329",
+  "pairedResultResumeByteIdentical": true,
+  "artifactSha256": {
+    "README.md": "a712e035a995fb645c0102920a6b8731f174e0d6179f7fefda383edd6ce9fa98",
+    "candidate-evaluations.jsonl": "98c52a70b47ad9b807b486936458006cf42ac515f25d7c58c75f020e47be20b3",
+    "cost-analysis.json": "d6a65085fe2b74c8482a623a651ce9afa69f0c723a42029115eb3af56732a79f",
+    "equity-curve.csv": "e173af4e769949f51ef5f6ffcd42d5fe618938348f094947e16949fb3efce6a6",
+    "financial-projections.json": "43b8750f3c281635774f7e63718e49cca15625854827468ced92f7f630460312",
+    "forward-summary.json": "24800a196f5155dcb07aa4004f2221077eb6692b8eb35cfe713f1c2093010eb7",
+    "paper-trades.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "remaining-gaps.json": "5b6482a805e3f8cc331e02a4315de95c5703755e37d02991fc2b428d0a5f3ab1",
+    "scenario-coverage.json": "d8b12330bf3d521a4c3b03ecfeecc93939292e3a6f20355fdb1f73d9caf1b669",
+    "scenario-results.jsonl": "e3e46aefd3eedf453bcc03fde4961ca897a5873300f52c4c29f76fa13493a4b2",
+    "scoped-campaign.tap": "0e4665f902423d76b25bff1d0f7ae0f75ced6225979a2a32520ded9e95007a88",
+    "solana-evidence.json": "f06788038f7d35f557b605e815c986853d32b3ce2e408fbdf331e01116a7e6d9",
+    "strategy-metrics.json": "086e8ecf4f0260d259f145737baf7a287273fabd3cc84fb2ee77b0276c55e92b",
+    "wallet-snapshot.json": "2bfc5a6e301f3f64c2afaa317e0a68d7e96caf86c77ac5e6376680800fb555ec"
+  },
+  "validation": {
+    "baseline": {
+      "build": "passed",
+      "lint": "passed",
+      "testsPassed": 195,
+      "simulationsPassed": 6
+    },
+    "checkpoint": {
+      "build": "passed",
+      "lint": "passed",
+      "testsPassed": 204,
+      "simulationsPassed": 6
+    },
+    "note": "A diagnostic run with LOG_LEVEL=silent suppressed the existing wallet test logging assertion. The repository-default test command passed."
+  }
+}

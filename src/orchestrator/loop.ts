@@ -113,7 +113,7 @@ export async function runLoop(
             stage: "merge",
             status: merged.stale ? "skipped" : "ok",
             gaps: merged.gaps,
-            detail: { expires_at: merged.expires_at },
+            detail: { expires_at: merged.expires_at, evidence_age: merged.evidence_age },
           });
           if (rankingError && !merged.stale) throw rankingError;
           const row = ranking?.get(targetKey(identity));

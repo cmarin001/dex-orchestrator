@@ -27,9 +27,17 @@ export function merge(identity: Handoff, snapshot: ReconSnapshot | undefined, tt
   }
   const marketTimes = market ? [market.source_fetched_at, ...[market.price_usd, market.liquidity_usd,
     market.vol_1h_usd, market.age_sec].map(field => field.fetched_at)] : [];
-  const marketFresh = market && marketTimes.every(fresh);
   const securityTimes = security ? [security.source_fetched_at, ...Object.values(security.provenance).map(field => field.fetched_at)] : [];
-  const securityFresh = security && securityTimes.every(fresh);
+  const evidenceAge = (timestamps: number[]) => {
+    if (!timestamps.length) return { status: "missing" as const, age_ms: null };
+    if (timestamps.some(at => !Number.isSafeInteger(at) || at < 0)) return { status: "invalid" as const, age_ms: null };
+    if (timestamps.some(at => at > now)) return { status: "future" as const, age_ms: null };
+    const age_ms = now - Math.min(...timestamps);
+    return { status: age_ms <= ttlMs ? "fresh" as const : "expired" as const, age_ms };
+  };
+  const evidence_age = { market: evidenceAge(marketTimes), security: evidenceAge(securityTimes) };
+  const marketFresh = market && evidence_age.market.status === "fresh";
+  const securityFresh = security && evidence_age.security.status === "fresh";
   const social_score = social && fresh(social.fetched_at) ? social.value : null;
   const stale = !marketFresh || !securityFresh;
   const gap = stale ? current?.market_failed_at !== undefined && fresh(current.market_failed_at) && !market ? "recon_a_missing" : "stale_recon" : null;
@@ -48,6 +56,7 @@ export function merge(identity: Handoff, snapshot: ReconSnapshot | undefined, tt
     assessment: securityFresh ? security.assessment : "unknown" as const,
     sources_disagree: securityFresh ? security.sources_disagree : false,
     expires_at: stale ? null : Math.min(...marketTimes, ...securityTimes) + ttlMs,
+    evidence_age,
     gaps: gap ? [gap] : [],
   };
 }
