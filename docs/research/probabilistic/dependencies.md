@@ -1,0 +1,20 @@
+# Dependency evaluation
+
+Repository observations were collected from GitHub on 28 November 2026 in Colombia. “Last” is the calendar date shown in the upstream commit timestamp in UTC. It indicates repository activity and supplies no support or release guarantee. The capability and integration column describes plausible adoption cost. Cross-project speed, memory, operating bills and supply-chain posture were not measured. No package was installed for this experiment.
+
+| Project | Last commit · license | Capability, integration and adoption decision |
+| --- | --- | --- |
+| [NumPyro](https://github.com/pyro-ppl/numpyro) | Nov 17 · Apache-2.0 | JAX-based Bayesian fitting and posterior simulation. A separate Python environment would add inference, dependency and reproducibility costs. Compare against the TypeScript benchmark offline only after a larger point-in-time archive exists. |
+| [Semantic Kernel](https://github.com/microsoft/semantic-kernel) | Nov 27 · MIT | Agent and model orchestration. An extra SDK/runtime and credential/tool policy would duplicate the existing routing and agent runtime. No adoption. |
+| [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) | Last commit unavailable from the connector · MIT | Python and .NET agent workflows. Duplicates orchestration, broadens model/tool integration and would add a new runtime. No adoption. |
+| [Apache JMeter](https://github.com/apache/jmeter) | Nov 28 · Apache-2.0 | JVM HTTP load testing. Useful only if an isolated network workload lacks coverage. Test plans and credentials must stay confined to fixtures. No adoption. |
+| [Badger](https://github.com/dgraph-io/badger) | Oct 2 · Apache-2.0 | Embedded Go key/value store. Deployment, journal migration and crash recovery would require separate verification. No performance evidence justifies replacing persistence. |
+| [statsmodels](https://github.com/statsmodels/statsmodels) | Nov 28 · BSD-3-Clause | Statistical diagnostics and time-series models. Candidate offline baseline with Python/compiled dependencies. Cannot compare executable trading outcomes from the current archive. |
+| [River](https://github.com/online-ml/river) | Nov 22 · BSD-3-Clause | Incremental models and drift detectors. Requires point-in-time feature state and offline control of update cadence. No automated model mutation. |
+| [vectorbt](https://github.com/polakowo/vectorbt) | Nov 28 · Apache-2.0 with Commons Clause | Vectorized Python research. Existing replay enforces project-specific evidence and accounting. License has an additional commercial condition. No adoption. |
+| [NautilusTrader](https://github.com/nautechsystems/nautilus_trader) | Nov 29 UTC · LGPL-3.0 | Event-driven simulation and execution in Python/Rust. Porting the risk and settlement contract creates an independent financial validation burden. No adoption. |
+| [Optuna](https://github.com/optuna/optuna) | Nov 25 · MIT | Parameter search with Python. Trial compute and repeated holdout testing create cost and leakage risks. Keep the bounded existing walk-forward selection. |
+| [Hypothesis](https://github.com/HypothesisWorks/hypothesis) | Nov 29 UTC · MPL-2.0 subject to file notices | Python property testing. Existing native tests cover the new invariants without a second test runtime. Reassess for an independently justified Python worker. |
+| [k6](https://github.com/grafana/k6) | Nov 26 · AGPL-3.0 | HTTP load generation. Inspect distribution obligations and target allowlists if later needed. The current experiment measures a local computation and creates no HTTP load workload. |
+| [Toxiproxy](https://github.com/Shopify/toxiproxy) | Oct 14 · MIT | Isolated network fault injection for local dependencies. Extra daemon and public binding risk. Consider loopback-only use for container fault tests when mocked failures cannot reproduce the transport behavior. |
+| [DuckDB](https://github.com/duckdb/duckdb) | Nov 29 UTC · MIT | Local analytics and Parquet. Candidate for large immutable datasets with extension and file access constrained. The current small JSON archive has no measured query bottleneck. |

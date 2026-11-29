@@ -1,0 +1,23 @@
+{
+  "mode": "unchanged published worker, isolated strategies paper",
+  "startedAt": "2026-11-29T02:51:53.928Z",
+  "stoppedAt": "2026-11-29T02:53:06.046Z",
+  "recordedDurationSeconds": 72.118,
+  "discovery": [
+    {
+      "base": 20
+    },
+    {
+      "solana": 20
+    }
+  ],
+  "solanaCandidateEvaluations": 14,
+  "distinctSolanaPoolsEvaluated": 7,
+  "candidateGaps": {
+    "recon_a_missing": 9,
+    "stale_recon": 5
+  },
+  "paperFills": 0,
+  "paperCloses": 0,
+  "walletCapital": null
+}
