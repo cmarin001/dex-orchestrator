@@ -1,0 +1,1783 @@
+{
+  "version": 1,
+  "basis": "archived_closed_prices_with_hypothetical_cost",
+  "path": "docs/simulations/2026-11-28-solana-paper/artifacts/historical-candles.json",
+  "inputSha256": "f2936aee1af7a3923864567bead9eaf7e84bde6cbc3e8428dc1523aea52dd191",
+  "provider": "historical-nonoverlapping-paths",
+  "providerVersion": 1,
+  "roundTripCost": 0.01,
+  "completedExecutableTrades": 0,
+  "observedNetExpectancy": null,
+  "paidProviderCalls": 0,
+  "results": [
+    {
+      "series": "sol",
+      "pair": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "horizonBars": 1,
+      "gaps": 0,
+      "abstentions": 12,
+      "config": {
+        "calibrationStart": 1794578400000,
+        "holdoutStart": 1795237200000,
+        "end": 1795892400001,
+        "acceptanceThreshold": 0.5,
+        "minimumCalibrationRows": 24
+      },
+      "preCalibration": 352,
+      "calibration": 182,
+      "calibrationPositives": 17,
+      "holdout": 182,
+      "excluded": 2,
+      "fit": {
+        "logistic": {
+          "weights": [
+            -0.016954110015475938,
+            0.7824418195605234
+          ],
+          "converged": true
+        },
+        "beta": {
+          "weights": [
+            -0.01392225674773541,
+            0.7874112829351181,
+            0.9848332166005701
+          ],
+          "converged": true
+        },
+        "isotonicBlocks": [
+          {
+            "upper": 0.04415584415584416,
+            "n": 34,
+            "positives": 2
+          },
+          {
+            "upper": 0.06099815157116451,
+            "n": 148,
+            "positives": 15
+          }
+        ]
+      },
+      "status": "fitted",
+      "methods": {
+        "raw": {
+          "brier": 0.0471685490910164,
+          "logLoss": 0.198395949534232,
+          "expectedCalibrationError": 0.0107409722062125,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 182,
+              "meanPrediction": 0.06019152165676195,
+              "observedFrequency": 0.04945054945054945,
+              "frequencyWilson95": [
+                0.026230925822622556,
+                0.09129711956656911
+              ]
+            },
+            {
+              "lower": 0.1,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "logistic": {
+          "brier": 0.04990543732401158,
+          "logLoss": 0.2158948740916964,
+          "expectedCalibrationError": 0.06538804838131167,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 9,
+              "meanPrediction": 0.0997627322102397,
+              "observedFrequency": 0.2222222222222222,
+              "frequencyWilson95": [
+                0.06322376231222723,
+                0.5474166563271946
+              ]
+            },
+            {
+              "lower": 0.1,
+              "count": 173,
+              "meanPrediction": 0.10288144159127675,
+              "observedFrequency": 0.04046242774566474,
+              "frequencyWilson95": [
+                0.019735695662096785,
+                0.08115459259586966
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "beta": {
+          "brier": 0.04992304361122138,
+          "logLoss": 0.21598944946864454,
+          "expectedCalibrationError": 0.05783994358854655,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 6,
+              "meanPrediction": 0.09974624064661926,
+              "observedFrequency": 0.16666666666666666,
+              "frequencyWilson95": [
+                0.03005258587173032,
+                0.563509436563646
+              ]
+            },
+            {
+              "lower": 0.1,
+              "count": 176,
+              "meanPrediction": 0.10298492714201811,
+              "observedFrequency": 0.045454545454545456,
+              "frequencyWilson95": [
+                0.023209498401566178,
+                0.08711870152548072
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "isotonic": {
+          "brier": 0.04969888584753445,
+          "logLoss": 0.21477902655376818,
+          "expectedCalibrationError": 0.051900801900801714,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 182,
+              "meanPrediction": 0.10135135135135116,
+              "observedFrequency": 0.04945054945054945,
+              "frequencyWilson95": [
+                0.026230925822622556,
+                0.09129711956656911
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        }
+      }
+    },
+    {
+      "series": "sol",
+      "pair": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "horizonBars": 4,
+      "gaps": 0,
+      "abstentions": 12,
+      "config": {
+        "calibrationStart": 1794578400000,
+        "holdoutStart": 1795237200000,
+        "end": 1795892400001,
+        "acceptanceThreshold": 0.5,
+        "minimumCalibrationRows": 24
+      },
+      "preCalibration": 79,
+      "calibration": 44,
+      "calibrationPositives": 8,
+      "holdout": 45,
+      "excluded": 2,
+      "fit": {
+        "logistic": {
+          "weights": [
+            -0.12712438030384612,
+            0.7426858014114639
+          ],
+          "converged": true
+        },
+        "beta": {
+          "weights": [
+            -0.09953832406808338,
+            0.7704281735570354,
+            0.9168463374036482
+          ],
+          "converged": true
+        },
+        "isotonicBlocks": [
+          {
+            "upper": 0.13592233009708737,
+            "n": 23,
+            "positives": 4
+          },
+          {
+            "upper": 0.15254237288135594,
+            "n": 21,
+            "positives": 4
+          }
+        ]
+      },
+      "status": "fitted",
+      "methods": {
+        "raw": {
+          "brier": 0.14791127992893768,
+          "logLoss": 0.4745160566735028,
+          "expectedCalibrationError": 0.017015376692155904,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 45,
+              "meanPrediction": 0.16076240108562187,
+              "observedFrequency": 0.17777777777777778,
+              "frequencyWilson95": [
+                0.0929427892585383,
+                0.3133010684365414
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "logistic": {
+          "brier": 0.14822665269360455,
+          "logLoss": 0.47442410083462205,
+          "expectedCalibrationError": 0.09006952719196847,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 3,
+              "meanPrediction": 0.19624458218131768,
+              "observedFrequency": 0.6666666666666666,
+              "frequencyWilson95": [
+                0.2076549551264879,
+                0.9385096847238394
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 42,
+              "meanPrediction": 0.2057586302424413,
+              "observedFrequency": 0.14285714285714285,
+              "frequencyWilson95": [
+                0.06715875684189933,
+                0.2784138235217878
+              ]
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "beta": {
+          "brier": 0.1483903408421085,
+          "logLoss": 0.47491167674313184,
+          "expectedCalibrationError": 0.1001154068930311,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 2,
+              "meanPrediction": 0.194989766136312,
+              "observedFrequency": 1,
+              "frequencyWilson95": [
+                0.34237195288961925,
+                1
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 43,
+              "meanPrediction": 0.2068644847083494,
+              "observedFrequency": 0.13953488372093023,
+              "frequencyWilson95": [
+                0.06555634267713946,
+                0.2726387659442569
+              ]
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "isotonic": {
+          "brier": 0.14633408919123195,
+          "logLoss": 0.4685391350781095,
+          "expectedCalibrationError": 0.012698412698412771,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 45,
+              "meanPrediction": 0.19047619047619055,
+              "observedFrequency": 0.17777777777777778,
+              "frequencyWilson95": [
+                0.0929427892585383,
+                0.3133010684365414
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        }
+      }
+    },
+    {
+      "series": "sol",
+      "pair": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "horizonBars": 24,
+      "gaps": 0,
+      "abstentions": 12,
+      "config": {
+        "calibrationStart": 1794578400000,
+        "holdoutStart": 1795237200000,
+        "end": 1795892400001,
+        "acceptanceThreshold": 0.5,
+        "minimumCalibrationRows": 24
+      },
+      "preCalibration": 3,
+      "calibration": 6,
+      "calibrationPositives": 2,
+      "holdout": 7,
+      "excluded": 2,
+      "fit": null,
+      "status": "insufficient_calibration_evidence",
+      "methods": {
+        "raw": {
+          "brier": 0.3805069087735939,
+          "logLoss": 1.0096802904359388,
+          "expectedCalibrationError": 0.3427000144616336,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 1,
+              "meanPrediction": 0.17391304347826086,
+              "observedFrequency": 1,
+              "frequencyWilson95": [
+                0.20654329147389294,
+                1
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 6,
+              "meanPrediction": 0.2378644758817173,
+              "observedFrequency": 0.5,
+              "frequencyWilson95": [
+                0.18761280689940868,
+                0.8123871931005913
+              ]
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "logistic": null,
+        "beta": null,
+        "isotonic": null
+      }
+    },
+    {
+      "series": "established",
+      "pair": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9",
+      "horizonBars": 1,
+      "gaps": 0,
+      "abstentions": 12,
+      "config": {
+        "calibrationStart": 1794578400000,
+        "holdoutStart": 1795237200000,
+        "end": 1795892400001,
+        "acceptanceThreshold": 0.5,
+        "minimumCalibrationRows": 24
+      },
+      "preCalibration": 352,
+      "calibration": 182,
+      "calibrationPositives": 18,
+      "holdout": 182,
+      "excluded": 2,
+      "fit": {
+        "logistic": {
+          "weights": [
+            -0.04629992273366151,
+            0.9885842933004642
+          ],
+          "converged": true
+        },
+        "beta": {
+          "weights": [
+            -0.040234439104777975,
+            0.9913345116033421,
+            0.9843730495510851
+          ],
+          "converged": true
+        },
+        "isotonicBlocks": [
+          {
+            "upper": 0.10457516339869281,
+            "n": 182,
+            "positives": 18
+          }
+        ]
+      },
+      "status": "fitted",
+      "methods": {
+        "raw": {
+          "brier": 0.11532337822982726,
+          "logLoss": 0.3941503218026602,
+          "expectedCalibrationError": 0.02441575431803783,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 182,
+              "meanPrediction": 0.10745237755009404,
+              "observedFrequency": 0.13186813186813187,
+              "frequencyWilson95": [
+                0.09024028427258002,
+                0.18871555769175952
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "logistic": {
+          "brier": 0.11542342579491496,
+          "logLoss": 0.39469899470094183,
+          "expectedCalibrationError": 0.026520100131605794,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 182,
+              "meanPrediction": 0.10534803173652607,
+              "observedFrequency": 0.13186813186813187,
+              "frequencyWilson95": [
+                0.09024028427258002,
+                0.18871555769175952
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "beta": {
+          "brier": 0.11542655331286958,
+          "logLoss": 0.3947161974857081,
+          "expectedCalibrationError": 0.026571739599252214,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 1,
+              "meanPrediction": 0.09999392320696204,
+              "observedFrequency": 1,
+              "frequencyWilson95": [
+                0.20654329147389294,
+                1
+              ]
+            },
+            {
+              "lower": 0.1,
+              "count": 181,
+              "meanPrediction": 0.10532568767806152,
+              "observedFrequency": 0.1270718232044199,
+              "frequencyWilson95": [
+                0.0861866739141477,
+                0.18345825450023523
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "isotonic": {
+          "brier": 0.11556575292838986,
+          "logLoss": 0.39550219374860096,
+          "expectedCalibrationError": 0.03296703296703322,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 182,
+              "meanPrediction": 0.09890109890109865,
+              "observedFrequency": 0.13186813186813187,
+              "frequencyWilson95": [
+                0.09024028427258002,
+                0.18871555769175952
+              ]
+            },
+            {
+              "lower": 0.1,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.2,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        }
+      }
+    },
+    {
+      "series": "established",
+      "pair": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9",
+      "horizonBars": 4,
+      "gaps": 0,
+      "abstentions": 12,
+      "config": {
+        "calibrationStart": 1794578400000,
+        "holdoutStart": 1795237200000,
+        "end": 1795892400001,
+        "acceptanceThreshold": 0.5,
+        "minimumCalibrationRows": 24
+      },
+      "preCalibration": 79,
+      "calibration": 44,
+      "calibrationPositives": 9,
+      "holdout": 45,
+      "excluded": 2,
+      "fit": {
+        "logistic": {
+          "weights": [
+            -0.11230915610802228,
+            0.7923253560740405
+          ],
+          "converged": true
+        },
+        "beta": {
+          "weights": [
+            -0.08141345891500647,
+            0.8247110189970104,
+            0.9184236261943481
+          ],
+          "converged": true
+        },
+        "isotonicBlocks": [
+          {
+            "upper": 0.175,
+            "n": 26,
+            "positives": 5
+          },
+          {
+            "upper": 0.1826086956521739,
+            "n": 18,
+            "positives": 4
+          }
+        ]
+      },
+      "status": "fitted",
+      "methods": {
+        "raw": {
+          "brier": 0.1612964578025959,
+          "logLoss": 0.5045316459029596,
+          "expectedCalibrationError": 0.08397995011308539,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 26,
+              "meanPrediction": 0.19446470130109317,
+              "observedFrequency": 0.2692307692307692,
+              "frequencyWilson95": [
+                0.13704275525067386,
+                0.46083403419761304
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 19,
+              "meanPrediction": 0.20185157836406656,
+              "observedFrequency": 0.10526315789473684,
+              "frequencyWilson95": [
+                0.029357941395096593,
+                0.313945504948417
+              ]
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "logistic": {
+          "brier": 0.16188713396132778,
+          "logLoss": 0.5058555539713384,
+          "expectedCalibrationError": 0.027445224442348485,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.2,
+              "count": 45,
+              "meanPrediction": 0.2274452244423485,
+              "observedFrequency": 0.2,
+              "frequencyWilson95": [
+                0.10896004402509006,
+                0.3382325131392944
+              ]
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "beta": {
+          "brier": 0.162025142794818,
+          "logLoss": 0.506238564870636,
+          "expectedCalibrationError": 0.028527804505355744,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.2,
+              "count": 45,
+              "meanPrediction": 0.22852780450535576,
+              "observedFrequency": 0.2,
+              "frequencyWilson95": [
+                0.10896004402509006,
+                0.3382325131392944
+              ]
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "isotonic": {
+          "brier": 0.160493827160494,
+          "logLoss": 0.5018670219799799,
+          "expectedCalibrationError": 0.022222222222222105,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.2,
+              "count": 45,
+              "meanPrediction": 0.2222222222222221,
+              "observedFrequency": 0.2,
+              "frequencyWilson95": [
+                0.10896004402509006,
+                0.3382325131392944
+              ]
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        }
+      }
+    },
+    {
+      "series": "established",
+      "pair": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9",
+      "horizonBars": 24,
+      "gaps": 0,
+      "abstentions": 12,
+      "config": {
+        "calibrationStart": 1794578400000,
+        "holdoutStart": 1795237200000,
+        "end": 1795892400001,
+        "acceptanceThreshold": 0.5,
+        "minimumCalibrationRows": 24
+      },
+      "preCalibration": 3,
+      "calibration": 6,
+      "calibrationPositives": 2,
+      "holdout": 7,
+      "excluded": 2,
+      "fit": null,
+      "status": "insufficient_calibration_evidence",
+      "methods": {
+        "raw": {
+          "brier": 0.22220748841968804,
+          "logLoss": 0.6541278545782105,
+          "expectedCalibrationError": 0.3254442397674353,
+          "reliability": [
+            {
+              "lower": 0,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.1,
+              "count": 3,
+              "meanPrediction": 0.18380197365704612,
+              "observedFrequency": 0.6666666666666666,
+              "frequencyWilson95": [
+                0.2076549551264879,
+                0.9385096847238394
+              ]
+            },
+            {
+              "lower": 0.2,
+              "count": 4,
+              "meanPrediction": 0.20737889983579638,
+              "observedFrequency": 0,
+              "frequencyWilson95": [
+                0,
+                0.48990002040399916
+              ]
+            },
+            {
+              "lower": 0.3,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.4,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.5,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.6,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.7,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.8,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            },
+            {
+              "lower": 0.9,
+              "count": 0,
+              "meanPrediction": null,
+              "observedFrequency": null,
+              "frequencyWilson95": null
+            }
+          ],
+          "accepted": 0,
+          "modeledMeanNetBpsPerAcceptance": null,
+          "modeledMeanNetBpsPerOpportunity": 0
+        },
+        "logistic": null,
+        "beta": null,
+        "isotonic": null
+      }
+    }
+  ]
+}
