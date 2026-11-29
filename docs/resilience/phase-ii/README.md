@@ -21,6 +21,8 @@ The base was clean on `main` at `38c88261ad32e33e7ddc60e52007a95f6c4ebcc5`. The 
 
 ## Funnel, timing and boundaries
 
+A subsequent diagnostic run distinguishes fresh, missing, expired and future-dated Merge inputs without changing the skip codes. [Recon follow-up](recon-follow-up.md)
+
 ```mermaid
 flowchart TD
   Market["20 Solana pools scanned"] --> Candidates["56 evaluations across seven watched pools"]

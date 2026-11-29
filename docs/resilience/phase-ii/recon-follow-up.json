@@ -1,0 +1,43 @@
+{
+  "sourceBase": "fde58aa3804a240fad110039aac1ba6bc3f1d6d2",
+  "mode": "isolated Solana paper",
+  "startedAt": "2026-11-29T02:47:15.779Z",
+  "stoppedAt": "2026-11-29T02:48:28.028Z",
+  "durationSeconds": 72.249,
+  "solanaScanned": 20,
+  "solanaCandidateEvaluations": 14,
+  "pipelineGapCounts": {
+    "recon_a_missing": 9,
+    "stale_recon": 5
+  },
+  "staleReconEvidenceStates": {
+    "missing/missing": 5
+  },
+  "reconReasons": {
+    "watched_pool_evidence_invalid": 1,
+    "watched_pool_liquidity_filtered": 1,
+    "watched_pool_provider_unavailable": 5
+  },
+  "reconDurationsMs": [
+    208.15,
+    193.39,
+    3032.49,
+    57.05,
+    54.17,
+    57.87,
+    59.3
+  ],
+  "p50Ms": 59.3,
+  "p95Ms": null,
+  "p99Ms": null,
+  "paperFills": 0,
+  "paperCloses": 0,
+  "verification": {
+    "build": "PASS",
+    "lint": "PASS",
+    "testPass": 206,
+    "simulationPass": 6,
+    "scopedCasesPerMode": 6,
+    "fullyPassedCatalogCases": 0
+  }
+}
