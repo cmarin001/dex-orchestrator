@@ -1,0 +1,1006 @@
+{
+  "schemaVersion": 1,
+  "inputSha256": "f2936aee1af7a3923864567bead9eaf7e84bde6cbc3e8428dc1523aea52dd191",
+  "policy": {
+    "roundTripCost": 0.01,
+    "takeProfit": 0.02,
+    "stopLoss": 0.02,
+    "firstHoldoutFraction": 0.7,
+    "randomWalkPaths": 512,
+    "seed": "4919 + candle index"
+  },
+  "basis": "Archived Solana closed candles. Point-in-time expanding history and non-overlapping holdout horizons. Price-model scoring only.",
+  "results": [
+    {
+      "series": "sol",
+      "horizonHours": 1,
+      "observations": 731,
+      "firstHoldoutClose": 1795104000000,
+      "origins": 219,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 219,
+      "empiricalBrier": 0.05189010110770734,
+      "randomWalkBrier": 0.051778087877247435,
+      "persistenceBrier": 0.0547945205479452,
+      "intervalCoverage": 0.9178082191780822,
+      "targetBeforeStopBrier": 0.009100853643523608,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 219,
+          "meanPrediction": 0.06002462714241398,
+          "observedRate": 0.0547945205479452
+        },
+        {
+          "lower": 0.2,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 66,
+          "empiricalBrier": 0.03029523124416579,
+          "randomWalkBrier": 0.03081067403157552,
+          "persistenceBrier": 0.030303030303030304,
+          "intervalCoverage": 0.9242424242424242,
+          "targetBeforeStopBrier": 0.015068389443227387
+        },
+        "down": {
+          "scored": 74,
+          "empiricalBrier": 0.051138366210468814,
+          "randomWalkBrier": 0.05100080129262563,
+          "persistenceBrier": 0.05405405405405406,
+          "intervalCoverage": 0.9054054054054054,
+          "targetBeforeStopBrier": 0.013478208527538314
+        },
+        "sideways": {
+          "scored": 79,
+          "empiricalBrier": 0.07063554153035789,
+          "randomWalkBrier": 0.07002325903011274,
+          "persistenceBrier": 0.0759493670886076,
+          "intervalCoverage": 0.9240506329113924,
+          "targetBeforeStopBrier": 0.00001501029925098463
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": 0.17506521004566378
+    },
+    {
+      "series": "sol",
+      "horizonHours": 4,
+      "observations": 731,
+      "firstHoldoutClose": 1795104000000,
+      "origins": 54,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 54,
+      "empiricalBrier": 0.14026920186107736,
+      "randomWalkBrier": 0.146805586638274,
+      "persistenceBrier": 0.16666666666666666,
+      "intervalCoverage": 0.8333333333333334,
+      "targetBeforeStopBrier": 0.03621365305285776,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 54,
+          "meanPrediction": 0.15186125327041625,
+          "observedRate": 0.16666666666666666
+        },
+        {
+          "lower": 0.2,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 17,
+          "empiricalBrier": 0.1058658465121788,
+          "randomWalkBrier": 0.12356993731330423,
+          "persistenceBrier": 0.11764705882352941,
+          "intervalCoverage": 0.8235294117647058,
+          "targetBeforeStopBrier": 0.05762008785419533
+        },
+        "down": {
+          "scored": 18,
+          "empiricalBrier": 0.2577025278716012,
+          "randomWalkBrier": 0.23735597398546007,
+          "persistenceBrier": 0.3333333333333333,
+          "intervalCoverage": 0.7222222222222222,
+          "targetBeforeStopBrier": 0.05382142975183815
+        },
+        "sideways": {
+          "scored": 19,
+          "empiricalBrier": 0.059798526742227104,
+          "randomWalkBrier": 0.08181080065275494,
+          "persistenceBrier": 0.05263157894736842,
+          "intervalCoverage": 0.9473684210526315,
+          "targetBeforeStopBrier": 0.0003794755684163683
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": 0.03636572222222446
+    },
+    {
+      "series": "sol",
+      "horizonHours": 24,
+      "observations": 731,
+      "firstHoldoutClose": 1795104000000,
+      "origins": 9,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 9,
+      "empiricalBrier": 0.28782775069030736,
+      "randomWalkBrier": 0.24689017401801217,
+      "persistenceBrier": 0.4444444444444444,
+      "intervalCoverage": 0.5555555555555556,
+      "targetBeforeStopBrier": 0.257123637192556,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.2,
+          "count": 9,
+          "meanPrediction": 0.26453185248620864,
+          "observedRate": 0.4444444444444444
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 3,
+          "empiricalBrier": 0.21888567056312128,
+          "randomWalkBrier": 0.21213404337565103,
+          "persistenceBrier": 0.3333333333333333,
+          "intervalCoverage": 0.6666666666666666,
+          "targetBeforeStopBrier": 0.23911937682445375
+        },
+        "down": {
+          "scored": 3,
+          "empiricalBrier": 0.4060964967034206,
+          "randomWalkBrier": 0.29085413614908856,
+          "persistenceBrier": 0.6666666666666666,
+          "intervalCoverage": 0.3333333333333333,
+          "targetBeforeStopBrier": 0.2559717526263326
+        },
+        "sideways": {
+          "scored": 3,
+          "empiricalBrier": 0.23850108480438018,
+          "randomWalkBrier": 0.23768234252929688,
+          "persistenceBrier": 0.3333333333333333,
+          "intervalCoverage": 0.6666666666666666,
+          "targetBeforeStopBrier": 0.2762797821268817
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": 0.011531333333298081
+    },
+    {
+      "series": "new",
+      "horizonHours": 1,
+      "observations": 1,
+      "firstHoldoutClose": 1795892400000,
+      "origins": 0,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 0,
+      "empiricalBrier": null,
+      "randomWalkBrier": null,
+      "persistenceBrier": null,
+      "intervalCoverage": null,
+      "targetBeforeStopBrier": null,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.2,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "down": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "sideways": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": null
+    },
+    {
+      "series": "new",
+      "horizonHours": 4,
+      "observations": 1,
+      "firstHoldoutClose": 1795892400000,
+      "origins": 0,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 0,
+      "empiricalBrier": null,
+      "randomWalkBrier": null,
+      "persistenceBrier": null,
+      "intervalCoverage": null,
+      "targetBeforeStopBrier": null,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.2,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "down": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "sideways": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": null
+    },
+    {
+      "series": "new",
+      "horizonHours": 24,
+      "observations": 1,
+      "firstHoldoutClose": 1795892400000,
+      "origins": 0,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 0,
+      "empiricalBrier": null,
+      "randomWalkBrier": null,
+      "persistenceBrier": null,
+      "intervalCoverage": null,
+      "targetBeforeStopBrier": null,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.2,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "down": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "sideways": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": null
+    },
+    {
+      "series": "trending",
+      "horizonHours": 1,
+      "observations": 5,
+      "firstHoldoutClose": 1795888800000,
+      "origins": 1,
+      "abstentions": 1,
+      "incompleteOutcomes": 0,
+      "scored": 0,
+      "empiricalBrier": null,
+      "randomWalkBrier": null,
+      "persistenceBrier": null,
+      "intervalCoverage": null,
+      "targetBeforeStopBrier": null,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.2,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "down": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "sideways": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": null
+    },
+    {
+      "series": "trending",
+      "horizonHours": 4,
+      "observations": 5,
+      "firstHoldoutClose": 1795888800000,
+      "origins": 0,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 0,
+      "empiricalBrier": null,
+      "randomWalkBrier": null,
+      "persistenceBrier": null,
+      "intervalCoverage": null,
+      "targetBeforeStopBrier": null,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.2,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "down": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "sideways": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": null
+    },
+    {
+      "series": "trending",
+      "horizonHours": 24,
+      "observations": 5,
+      "firstHoldoutClose": 1795888800000,
+      "origins": 0,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 0,
+      "empiricalBrier": null,
+      "randomWalkBrier": null,
+      "persistenceBrier": null,
+      "intervalCoverage": null,
+      "targetBeforeStopBrier": null,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.2,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "down": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "sideways": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": null
+    },
+    {
+      "series": "established",
+      "horizonHours": 1,
+      "observations": 731,
+      "firstHoldoutClose": 1795104000000,
+      "origins": 219,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 219,
+      "empiricalBrier": 0.11581955313581223,
+      "randomWalkBrier": 0.11447465800803545,
+      "persistenceBrier": 0.1324200913242009,
+      "intervalCoverage": 0.8721461187214612,
+      "targetBeforeStopBrier": 0.013544238908434715,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 219,
+          "meanPrediction": 0.10629053745196032,
+          "observedRate": 0.1324200913242009
+        },
+        {
+          "lower": 0.2,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 56,
+          "empiricalBrier": 0.09580796420634916,
+          "randomWalkBrier": 0.09485442297799247,
+          "persistenceBrier": 0.10714285714285714,
+          "intervalCoverage": 0.9285714285714286,
+          "targetBeforeStopBrier": 0.00012607474102009292
+        },
+        "down": {
+          "scored": 88,
+          "empiricalBrier": 0.1369005973159946,
+          "randomWalkBrier": 0.1343898339705034,
+          "persistenceBrier": 0.1590909090909091,
+          "intervalCoverage": 0.7954545454545454,
+          "targetBeforeStopBrier": 0.011267767522127416
+        },
+        "sideways": {
+          "scored": 75,
+          "empiricalBrier": 0.10602644769839731,
+          "randomWalkBrier": 0.10575729370117187,
+          "persistenceBrier": 0.12,
+          "intervalCoverage": 0.92,
+          "targetBeforeStopBrier": 0.026234194580038197
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": 0.13336355707762473
+    },
+    {
+      "series": "established",
+      "horizonHours": 4,
+      "observations": 731,
+      "firstHoldoutClose": 1795104000000,
+      "origins": 54,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 54,
+      "empiricalBrier": 0.18536612298392197,
+      "randomWalkBrier": 0.19003592597113717,
+      "persistenceBrier": 0.24074074074074073,
+      "intervalCoverage": 0.8333333333333334,
+      "targetBeforeStopBrier": 0.0703114472177642,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 10,
+          "meanPrediction": 0.19361121489651184,
+          "observedRate": 0.3
+        },
+        {
+          "lower": 0.2,
+          "count": 44,
+          "meanPrediction": 0.21232398057626306,
+          "observedRate": 0.22727272727272727
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 15,
+          "empiricalBrier": 0.16148391045054875,
+          "randomWalkBrier": 0.17194976806640624,
+          "persistenceBrier": 0.2,
+          "intervalCoverage": 0.8666666666666667,
+          "targetBeforeStopBrier": 0.12548011407256404
+        },
+        "down": {
+          "scored": 21,
+          "empiricalBrier": 0.24079340174214778,
+          "randomWalkBrier": 0.22741808210100448,
+          "persistenceBrier": 0.3333333333333333,
+          "intervalCoverage": 0.7619047619047619,
+          "targetBeforeStopBrier": 0.04539983173136979
+        },
+        "sideways": {
+          "scored": 18,
+          "empiricalBrier": 0.14060280821046953,
+          "randomWalkBrier": 0.16149520874023438,
+          "persistenceBrier": 0.16666666666666666,
+          "intervalCoverage": 0.8888888888888888,
+          "targetBeforeStopBrier": 0.05340110957289111
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": 0.02427416666667223
+    },
+    {
+      "series": "established",
+      "horizonHours": 24,
+      "observations": 731,
+      "firstHoldoutClose": 1795104000000,
+      "origins": 9,
+      "abstentions": 0,
+      "incompleteOutcomes": 0,
+      "scored": 9,
+      "empiricalBrier": 0.27547318651992286,
+      "randomWalkBrier": 0.24084048800998265,
+      "persistenceBrier": 0.4444444444444444,
+      "intervalCoverage": 0.7777777777777778,
+      "targetBeforeStopBrier": 0.2579698167553515,
+      "reliability": [
+        {
+          "lower": 0,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.2,
+          "count": 9,
+          "meanPrediction": 0.326397815633198,
+          "observedRate": 0.4444444444444444
+        },
+        {
+          "lower": 0.4,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.6,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        },
+        {
+          "lower": 0.8,
+          "count": 0,
+          "meanPrediction": null,
+          "observedRate": null
+        }
+      ],
+      "byRegime": {
+        "up": {
+          "scored": 4,
+          "empiricalBrier": 0.2963818529806378,
+          "randomWalkBrier": 0.25997352600097656,
+          "persistenceBrier": 0.5,
+          "intervalCoverage": 1,
+          "targetBeforeStopBrier": 0.20293520121501657
+        },
+        "down": {
+          "scored": 3,
+          "empiricalBrier": 0.36439751649541857,
+          "randomWalkBrier": 0.25817108154296875,
+          "persistenceBrier": 0.6666666666666666,
+          "intervalCoverage": 0.6666666666666666,
+          "targetBeforeStopBrier": 0.48225773318581755
+        },
+        "sideways": {
+          "scored": 2,
+          "empiricalBrier": 0.10026935863524958,
+          "randomWalkBrier": 0.17657852172851562,
+          "persistenceBrier": 0,
+          "intervalCoverage": 0.5,
+          "targetBeforeStopBrier": 0.0316071731903225
+        },
+        "unknown": {
+          "scored": 0,
+          "empiricalBrier": null,
+          "randomWalkBrier": null,
+          "persistenceBrier": null,
+          "intervalCoverage": null,
+          "targetBeforeStopBrier": null
+        }
+      },
+      "localMeanForecastMs": 0.00965544444443367
+    }
+  ],
+  "completedExecutableTrades": 0,
+  "walletCapital": null,
+  "netExpectancy": null,
+  "riskOfCapitalExhaustion": null,
+  "aiCostUsd": 0,
+  "paidProviderCalls": 0,
+  "strategyWinner": null
+}

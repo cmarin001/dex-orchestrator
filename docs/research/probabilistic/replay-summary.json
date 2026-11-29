@@ -1,0 +1,40 @@
+{
+  "periods": [
+    {
+      "days": 1,
+      "points": 56,
+      "holdSolUsdPriceReturn": -0.01998045828410311,
+      "noTradeTradingReturn": 0,
+      "historicalExecutableQuotes": 0,
+      "strategies": 18,
+      "fills": 0
+    },
+    {
+      "days": 7,
+      "points": 344,
+      "holdSolUsdPriceReturn": -0.005216772635776468,
+      "noTradeTradingReturn": 0,
+      "historicalExecutableQuotes": 0,
+      "strategies": 18,
+      "fills": 0
+    },
+    {
+      "days": 30,
+      "points": 1448,
+      "holdSolUsdPriceReturn": -0.299601393326134,
+      "noTradeTradingReturn": 0,
+      "historicalExecutableQuotes": 0,
+      "strategies": 18,
+      "fills": 0
+    },
+    {
+      "days": 90,
+      "points": 182,
+      "holdSolUsdPriceReturn": -0.3267130631722026,
+      "noTradeTradingReturn": 0,
+      "historicalExecutableQuotes": 0,
+      "strategies": 18,
+      "fills": 0
+    }
+  ]
+}
