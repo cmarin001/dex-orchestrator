@@ -7,7 +7,7 @@ import type { MarketSnapshot } from "../../schemas/recon-snapshot.js";
 import { toRugChecks } from "../../schemas/recon-checks.js";
 import { marketMarkSchema } from "../market-data/contract.js";
 import { dexScreenerMarks } from "../market-data/dexscreener.js";
-import { reconA, reconWatchedPool } from "../agents/recon-a.js";
+import { reconTargetPool } from "../agents/recon-a.js";
 import { reconB } from "../agents/recon-b.js";
 import type { ReconStore } from "../cache/contract.js";
 import { NEW_TTL_MS, WATCHED_TTL_MS, reconKey } from "../cache/merge.js";
@@ -27,6 +27,7 @@ type Schedule = { target: Target; watched: boolean; trigger: MarketSnapshot["tri
 export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cache: ReconStore, signal: AbortSignal) {
   const schedules = new Map<string, Schedule>();
   let baseline: Awaited<ReturnType<typeof discover>>["statistics"] | undefined;
+  let observations: Awaited<ReturnType<typeof discover>>["observations"] | undefined;
   let discoveryDue = 0;
   const request: typeof fetch = (input, init) => fetch(input, {
     ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal,
@@ -58,6 +59,7 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
           pipeline.mode!.chain.enabledChains.includes(source.chain))} : options.discovery;
         const found = await discover(scopeNow, request, baseline);
         baseline = found.statistics;
+        observations = found.observations;
         const scope = {
           chains: [...new Set(found.scope.sources.map(({ chain }) => chain))],
           triggers: found.scope.triggers,
@@ -79,12 +81,13 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
           stage: "market_discovery",
           status: "ok",
           gaps: [],
-          detail: { ...scope, counts: found.counts },
+          detail: { ...scope, counts: found.counts, invalid_rows: found.invalidRows, incomplete_rows: found.incompleteRows },
         });
       } catch (error) {
         baseline = undefined;
-        log("warn", "discovery.failed", { failure_kind: failureKind(error) });
-        await pipeline.audit({ stage: "market_discovery", status: "failed", gaps: ["discovery_unavailable"] });
+        const reason = error instanceof CandidateError ? error.message : failureKind(error);
+        log("warn", "discovery.failed", { failure_kind: reason });
+        await pipeline.audit({ stage: "market_discovery", status: "failed", gaps: ["discovery_unavailable"], detail: { reason } });
       }
     }
     const momentum=pipeline.executionMode!=="live" && !pipeline.live ? pipeline.mode?.momentumConfig() : undefined;
@@ -105,32 +108,22 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
     for (const item of schedules.values()) {
       if (signal.aborted) break;
       if (cache.isRejected(item.target)) continue;
+      if (!item.watched && pipeline.mode && !pipeline.mode.chain.enabledChains.includes(item.target.chain)) continue;
       const revisit=activelyDiscovered.has(reconKey(item.target));
       if (revisit && !item.momentumWatching) item.due=Math.min(started,item.due);
       item.momentumWatching=revisit;
-      if (item.due > started || (!item.watched && !baseline?.has(item.target.chain + ":" + item.target.pair))) continue;
+      if (item.due > started) continue;
       item.due = Date.now() + (revisit ? discoveryIntervalMs : reconRefreshInterval(item.watched));
       const identity = { ...item.target, run_id: randomUUID() };
       await withLogContext({ run_id: identity.run_id, chain: identity.chain }, async () => {
         const reconStarted = startTimer();
-        const mode = item.trigger === "new_pair" ? "new_pairs" : item.trigger;
         let gaps: string[] = [],
           reasons: string[] = [];
         try {
-          const rows = await reconA(pipeline.call, identity, {
-            run_id: identity.run_id,
-            chain: identity.chain,
-            modes: [mode],
-            seen: [],
-            config: marketLimits,
-          }, request);
-          let row = rows.find(
-            (r) => !("status" in r) && !r.skipped && r.token === identity.token && r.pair === identity.pair,
-          );
-          if (!row && item.watched && !signal.aborted) {
-            row = await reconWatchedPool(identity, marketLimits, request);
-          }
-          if (!row || "status" in row) throw new Error("No matching market observation");
+          const row = await reconTargetPool(identity, marketLimits, request, {
+            watched: item.watched, trigger: item.trigger, ttlMs: item.watched ? WATCHED_TTL_MS : NEW_TTL_MS,
+            discovery: observations?.get(identity.chain + ":" + identity.pair),
+          });
           const sourceTime = row.source_fetched_at * 1000;
           const field = (value: number) => ({ value, source: row.source, fetched_at: sourceTime });
           const priceTime = Date.now();
@@ -187,7 +180,7 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
         } catch (error) {
           cache.put({ target: item.target, market_failed_at: Date.now() });
           gaps = ["recon_a_missing"];
-          reasons = [error instanceof CandidateError && error.message.startsWith("watched_pool_")
+          reasons = [error instanceof CandidateError && /^(?:watched_)?pool_/.test(error.message)
             ? error.message : failureKind(error)];
         }
         await pipeline.audit({
@@ -221,7 +214,7 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
       });
     }
     const next = [...schedules.values()].reduce((due, item) =>
-      !cache.isRejected(item.target) && (item.watched || baseline?.has(item.target.chain + ":" + item.target.pair))
+      !cache.isRejected(item.target)
         ? Math.min(due, item.due) : due, options.discovery ? discoveryDue : started + discoveryIntervalMs);
     await sleep(Math.max(minimumWakeMs, next - Date.now()), undefined, { signal }).catch(
       (error: unknown) => {

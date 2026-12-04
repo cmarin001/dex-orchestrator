@@ -16,9 +16,9 @@ test("strategies runs real Recon, scanner, safety, sizing and paper fill with ze
   const at=Date.now();
   t.mock.method(globalThis,"fetch",async (url:unknown,init:RequestInit)=>{
     if (String(url).includes("api.geckoterminal.com")) {
-      return Response.json({data:[{attributes:{address:id.pair,reserve_in_usd:"100000",
+      return Response.json({data:{attributes:{address:id.pair,reserve_in_usd:"100000",
         volume_usd:{h1:"20000"},pool_created_at:new Date(at-900_000).toISOString()},
-        relationships:{base_token:{data:{id:"base_"+id.token}}}}]});
+        relationships:{base_token:{data:{id:"base_"+id.token}}}}});
     }
     if (String(url).includes("api.dexscreener.com")) return Response.json({pairs:[{chainId:"base",
       pairAddress:id.pair,baseToken:{address:id.token},priceUsd:"2",marketCap:10000,volume:{h1:20000,h24:24000},liquidity:{usd:100000}}]});
