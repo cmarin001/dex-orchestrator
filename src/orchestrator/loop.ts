@@ -4,6 +4,7 @@ import type { ScannerRow } from "../../schemas/scanner.js";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ProviderError } from "../providers/types.js";
+import type { ReconFeedShadow } from "../market-data/recon-feed-shadow.js";
 import type { MarketMarkProvider } from "../market-data/contract.js";
 import type { Target } from "../../schemas/common.js";
 import type { ReconStore } from "../cache/contract.js";
@@ -24,6 +25,7 @@ export interface LoopOptions {
   social?: {x?:string;reddit?:string;subreddit?:string};
   etherscanApiKey?: string;
   marks?: MarketMarkProvider;
+  reconFeedShadow?: ReconFeedShadow;
 }
 
 export async function runLoop(
