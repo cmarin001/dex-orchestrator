@@ -73,7 +73,7 @@ for (const scenario of ["usable", "unavailable"] as const) {
     const shadow = configuredReconFeedShadow("paper", {RECON_FEED_SHADOW: "true"}, report => { reports.push(report); }, async () => {
       if (scenario === "unavailable") throw new TypeError("fixture collector unavailable");
       const o = JSON.parse(await readFile(new URL(
-        "../../tools/dex-recon-feed/contract/v1/fixtures/observation.json", import.meta.url), "utf8"));
+        "../../fixtures/recon-feed/v1/observation.json", import.meta.url), "utf8"));
       return Response.json({...o, collected_at: new Date().toISOString()});
     });
     // The worker fixture cancels its refresh on the Recon audit. Keep the independently

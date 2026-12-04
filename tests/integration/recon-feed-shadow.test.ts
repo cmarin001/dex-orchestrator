@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { configuredReconFeedShadow, inspectReconFeed } from "../../src/market-data/recon-feed-shadow.js";
 
 const fixture = async (name: string) => JSON.parse(await readFile(
-  new URL("../../tools/dex-recon-feed/contract/v1/fixtures/" + name + ".json", import.meta.url), "utf8")) as Record<string, unknown>;
+  new URL("../../fixtures/recon-feed/v1/" + name + ".json", import.meta.url), "utf8")) as Record<string, unknown>;
 const target = {chain: "solana", token: "So11111111111111111111111111111111111111112",
   pair: "E6RbuozUjZshXH3sRKgCaoXPzfc7EMFiyu4HRxf6ERrH"} as const;
 

@@ -31,3 +31,9 @@ Scanner admits age **600 seconds and older**. Worker Recon A also caps age at **
 | breakout-15m, mean-revert-1h, volume-spike, liquidity-influx, holder-growth, whale-accum, dip-buy, range-breakout, rsi-oversold-5m, momentum-ladder, liq-drain-exit, btc-correlation, vol-mcap-ratio, holder-conc-drop, copy-trade | No explicit pool-age window | 600–86,400 seconds. Other strategy conditions still apply. |
 
 Early Momentum Reversal is opt-in. Its validated defaults are 600–86,400 seconds inclusive and overlap. Its token-age and observation prerequisites still apply. History lookback windows in other strategies are independent of pool-age eligibility. No threshold or strategy settings changed.
+
+## Optional collector
+
+[DEX Recon Feed](https://github.com/cmarin001/dex-recon-feed) owns the Go service, the versioned HTTP contract, the canonical fixtures, and its Go CI. The orchestrator runs its paper shadow client against a separately started service when `RECON_FEED_SHADOW=true`. `RECON_FEED_URL` defaults to `http://127.0.0.1:8876`. The worker retains its in-process evidence path regardless of service availability.
+
+The TypeScript tests use the checked-in v1 contract fixtures under `fixtures/recon-feed/v1/`. Copy fixture updates from the collector when adopting a contract change. Building and testing the worker requires only the orchestrator checkout.
