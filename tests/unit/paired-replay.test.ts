@@ -22,11 +22,15 @@ test("paired replay uses identical cost rules and accepts only decisions availab
   assert.equal(allowed.reviewed.fillCount,1);
   assert.deepEqual(allowed.reviewed.entryReviews,{approved:1,declined:0,unavailable:0});
   for (const result of [run({...review,availableAt:2100,expiresAt:3000}),run({...review,expiresAt:2000}),
-      run({...review,availableAt:900}),run(undefined),run(review,"another-pool")]) {
+      run({...review,availableAt:900}),run(undefined)]) {
     assert.equal(result.baseline.fillCount,1);
     assert.equal(result.reviewed.fillCount,0);
     assert.equal(result.reviewed.entryReviews?.unavailable,1);
   }
+  const wrongPool=run(review,"another-pool");
+  assert.equal(wrongPool.baseline.fillCount,0);
+  assert.equal(wrongPool.reviewed.fillCount,0);
+  assert.equal(wrongPool.reviewed.entryReviews?.approved,0);
   assert.equal(run({...review,decision:"abstain"}).reviewed.entryReviews?.declined,1);
 });
 

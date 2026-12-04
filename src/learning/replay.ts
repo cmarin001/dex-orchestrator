@@ -7,6 +7,7 @@ import { advanceMomentum, initialMonitor, managedPolicy, type MonitorState } fro
 import { liquidationValue, quoteCosts } from "../strategies/early-momentum/quotes.js";
 import type { Strategy, StrategyContext } from "../strategies/strategy.js";
 import { paperEntry, paperProceeds, type PaperCosts } from "../domain/paper-costs.js";
+import { targetKey } from "../cache/merge.js";
 import { performanceSummary, type Trade } from "./metrics.js";
 
 type Settings={
@@ -31,7 +32,7 @@ export function replayStrategy(strategy:Strategy,params:unknown,feed:readonly Re
   let attemptsWithoutRoute=0;
   const history=new Map<string,ReplayPoint["current"][]>();
   const pending=new Map<string,{proposal:NonNullable<ReturnType<Strategy["evaluate"]>>;observedAt:number;
-    pair?:string;review?:RecordedEntryReview}>();
+    review?:RecordedEntryReview}>();
   const consumedReviews=new Set<string>();
   const reviewCounts={approved:0,declined:0,unavailable:0};
   let committed=0,capital=settings.startingCents,previousAt=-Infinity,failedEntries=0;
@@ -41,7 +42,9 @@ export function replayStrategy(strategy:Strategy,params:unknown,feed:readonly Re
     if (!Number.isSafeInteger(current.at) || current.at<previousAt || !Number.isFinite(current.price) ||
         current.price<=0 || !Number.isFinite(current.liquidity) || current.liquidity<0) throw new RangeError("Invalid chronological replay data");
     previousAt=current.at;
-    const key=JSON.stringify([chain,token]);
+    const key=point.pair === undefined || chain === "bitcoin"
+      ? JSON.stringify([chain,token,point.pair])
+      : targetKey({chain,token,pair:point.pair});
     const observations=history.get(key) ?? [];
     if (observations.at(-1)?.at===current.at) throw new Error("DUPLICATE_REPLAY_OBSERVATION");
     const liquid=current.liquidity>=settings.minLiquidityUsd;
@@ -83,7 +86,7 @@ export function replayStrategy(strategy:Strategy,params:unknown,feed:readonly Re
       let reviewAllowed=true;
       if (options.requireEntryReview) {
         const review=previous.review;
-        if (!review || consumedReviews.has(review.id) || previous.pair!==point.pair || review.availableAt<previous.observedAt ||
+        if (!review || consumedReviews.has(review.id) || review.availableAt<previous.observedAt ||
             review.availableAt>current.at || review.expiresAt<=current.at) {
           reviewCounts.unavailable++;
           reviewAllowed=false;
@@ -128,7 +131,7 @@ export function replayStrategy(strategy:Strategy,params:unknown,feed:readonly Re
       const decision=strategy.evaluate({...point,asOf:current.at,candles,history:observations},configuration);
       if (decision?.side==="buy" && decision.chain===chain && decision.token===token) {
         const review=options.requireEntryReview ? recordedEntryReviewSchema.safeParse(point.entryReview).data : undefined;
-        pending.set(key,{proposal:decision,observedAt:current.at,pair:point.pair,review});
+        pending.set(key,{proposal:decision,observedAt:current.at,review});
       }
     }
     history.set(key,[...observations.filter(row=>row.at>=current.at-25*3_600_000),current].slice(-1500));
