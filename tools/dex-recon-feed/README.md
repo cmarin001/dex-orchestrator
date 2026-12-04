@@ -53,7 +53,7 @@ For CoinGecko, use `coingecko_demo` or `coingecko_pro` and the matching key. CI 
 
 ## Verification at the pinned revision
 
-The Solana handoff fixture made one discovery-list request and zero target-scoped GeckoTerminal requests. Recon B was fresh and the candidate reached Scanner. The fixture then stopped at Rug Check with `risk_not_clear`. The same fixture reached Scanner while the shadow collector returned a transport error.
+The Solana handoff fixture made one discovery-list request and zero target-scoped GeckoTerminal requests. Recon B was fresh and the candidate reached Scanner. The fixture then stopped at Rug Check with `risk_not_clear`. In a paired offline run, both paths returned one usable snapshot. Local Recon A and its mark took 0.15 ms with zero target-scoped GeckoTerminal requests, and the mocked shadow HTTP request took 2.84 ms. The values matched. With the collector unavailable, the same fixture reached Scanner and logged the shadow transport failure.
 
 A local Go HTTP server replayed one shared fixture. The TypeScript shadow client made one loopback request, obtained one usable snapshot, and matched the three numeric market values against the fixture reference. The single loopback measurement was 21.03 ms. The reference was supplied by the test, so it has no measured provider latency. Separate mocked runs yielded one usable snapshot in three HTTP attempts, then reported `no_usable_source` and `unavailable`; both failures left the authoritative evidence untouched.
 
