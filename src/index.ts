@@ -1,3 +1,4 @@
+import { configuredReconFeedShadow } from "./market-data/recon-feed-shadow.js";
 import { JevExitRequests } from "./decisions/exit-requests.js";
 import { earlyMomentumId } from "../schemas/early-momentum.js";
 import { managedPolicy, MomentumPositions } from "./strategies/early-momentum/monitor.js";
@@ -179,7 +180,8 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void>
   log("info", "worker.started", { count: uniqueTargets.length });
   await audit({stage:"worker_lifecycle",status:"ok",gaps:[],detail:"running"});
   const options = {
-    targets: uniqueTargets, discovery, marks:dexScreenerMarks, intervalMs: env.LOOP_INTERVAL_MS,
+    targets: uniqueTargets, discovery, marks:dexScreenerMarks,
+    reconFeedShadow: configuredReconFeedShadow(mode, process.env), intervalMs: env.LOOP_INTERVAL_MS,
     breakerFailures: env.BREAKER_FAILURES, breakerCooldownMs: env.BREAKER_COOLDOWN_MS,
     goPlusAccessToken: await secretText(process.env,"GOPLUS_ACCESS_TOKEN"),
     etherscanApiKey: await secretText(process.env,"ETHERSCAN_API_KEY"),

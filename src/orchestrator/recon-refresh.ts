@@ -117,11 +117,21 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
       const identity = { ...item.target, run_id: randomUUID() };
       await withLogContext({ run_id: identity.run_id, chain: identity.chain }, async () => {
         const reconStarted = startTimer();
+        const shadow = !pipeline.live && pipeline.executionMode !== "live" ? options.reconFeedShadow : undefined;
+        const ttlMs = item.watched ? WATCHED_TTL_MS : NEW_TTL_MS;
+        let reconRequests = 0;
+        const marketRequest: typeof fetch = shadow ? (url, init) => {
+          reconRequests++;
+          return request(url, init);
+        } : request;
+        let marketReason = "unavailable";
+        let marketDuration = 0;
+        let localMarket: {priceUsd: number; liquidityUsd: number; volumeHourUsd: number} | undefined;
         let gaps: string[] = [],
           reasons: string[] = [];
         try {
-          const row = await reconTargetPool(identity, marketLimits, request, {
-            watched: item.watched, trigger: item.trigger, ttlMs: item.watched ? WATCHED_TTL_MS : NEW_TTL_MS,
+          const row = await reconTargetPool(identity, marketLimits, marketRequest, {
+            watched: item.watched, trigger: item.trigger, ttlMs,
             discovery: observations?.get(identity.chain + ":" + identity.pair),
           });
           const sourceTime = row.source_fetched_at * 1000;
@@ -139,6 +149,9 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
             vol_24h_usd:price.vol_24h_usd===undefined?undefined:indicative(price.vol_24h_usd),
             market_cap_usd:price.market_cap_usd===undefined?undefined:indicative(price.market_cap_usd),
           };
+          marketDuration = elapsed(reconStarted);
+          marketReason = row.reason;
+          localMarket = {priceUsd: price.price_usd, liquidityUsd: row.liquidity_usd, volumeHourUsd: row.vol_1h_usd};
           try {
             const risk = await reconB(
               pipeline.call,
@@ -183,6 +196,10 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
           reasons = [error instanceof CandidateError && /^(?:watched_)?pool_/.test(error.message)
             ? error.message : failureKind(error)];
         }
+        if (shadow) void shadow(identity, ttlMs, {requests: reconRequests,
+          durationMs: localMarket ? marketDuration : elapsed(reconStarted),
+          reason: localMarket ? marketReason : reasons[0] ?? marketReason, market: localMarket}, signal)
+          .catch(() => log("warn", "recon.feed_shadow_failed"));
         await pipeline.audit({
           identity,
           stage: "recon",

@@ -20,7 +20,8 @@ function pool(createdAt = Date.now() - 900_000) {
     relationships: { base_token: { data: { id: "solana_" + target.token } } } };
 }
 
-test("Solana discovery evidence reaches Scanner with fresh Recon B even if the second list omits the pool", async t => {
+async function discoveryReachesScanner(t: import("node:test").TestContext,
+  shadow?: import("../../src/market-data/recon-feed-shadow.js").ReconFeedShadow) {
   const f = await fixture(t);
   f.settings.chain.enabledChains = ["solana"];
   await f.runtime.beginCycle();
@@ -39,7 +40,7 @@ test("Solana discovery evidence reaches Scanner with fresh Recon B even if the s
   });
   const cache = new ReconCache();
   const result = await refreshRecon({
-    targets: [], intervalMs: 5, breakerFailures: 1, breakerCooldownMs: 1,
+    reconFeedShadow: shadow, targets: [], intervalMs: 5, breakerFailures: 1, breakerCooldownMs: 1,
     discovery: { sources: [{ chain: "solana", dex: "orca", pages: 1 }], triggers: ["new_pair"], max_candidates: 1 },
     marks: { mark: async () => ({source: "fixture", price_usd: 2}) },
   }, {...f.pipeline, audit: async event => {
@@ -58,6 +59,24 @@ test("Solana discovery evidence reaches Scanner with fresh Recon B even if the s
   assert.equal(f.events.find(e => e.stage === "scanner")?.status, "ok");
   assert.deepEqual(requests.filter(p => p.startsWith("/api/v2/networks/")), ["/api/v2/networks/solana/dexes/orca/pools"]);
   assert.equal(f.pipeline.positions.count, 0);
+}
+
+test("Solana discovery evidence reaches Scanner with fresh Recon B even if the second list omits the pool", async t => {
+  await discoveryReachesScanner(t);
+});
+
+test("collector outage leaves the worker evidence and Scanner result unchanged", {timeout: 4000}, async t => {
+  const {configuredReconFeedShadow} = await import("../../src/market-data/recon-feed-shadow.js");
+  type Report = Parameters<NonNullable<Parameters<typeof configuredReconFeedShadow>[2]>>[0];
+  let reportResult: Report | undefined;
+  const shadow = configuredReconFeedShadow("paper", {RECON_FEED_SHADOW: "true"}, report => { reportResult = report; }, async () => { throw new TypeError("fixture collector unavailable"); });
+  await discoveryReachesScanner(t, shadow);
+  const report = reportResult as Report | undefined;
+  assert.ok(report);
+  assert.equal(report.local_request_count, 0);
+  assert.equal(report.local_usable, true);
+  assert.equal(report.feed_request_count, 1);
+  assert.equal(report.feed_reason, "unavailable");
 });
 
 test("target-scoped Recon A fetches the exact pool for absent, incomplete, stale, future or mismatched observations", async () => {
