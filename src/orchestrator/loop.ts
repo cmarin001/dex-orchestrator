@@ -13,10 +13,11 @@ import { CandidateError, SystemError } from "./errors.js";
 import type { DiscoveryScope } from "../tools/discovery.js";
 import { runCandidate, scannerLimits } from "./pipeline.js";
 import type { Pipeline } from "./pipeline.js";
-import type { WorkerControls } from "../control/worker.js";
+import type { RunOwnerCommand, WorkerControls } from "../control/worker.js";
 
 export interface LoopOptions {
   targets: readonly Target[];
+  watched?: () => readonly Target[];
   intervalMs: number;
   breakerFailures: number;
   breakerCooldownMs: number;
@@ -34,6 +35,7 @@ export async function runLoop(
   signal: AbortSignal,
   cache: ReconStore,
   controls?: WorkerControls,
+  runOwner?: RunOwnerCommand,
 ): Promise<void> {
   const seen = new Map<string, number>();
   let failures = 0;
@@ -44,7 +46,14 @@ export async function runLoop(
     let delay = options.intervalMs;
     let breakerUntil: number | null = null;
     await pipeline.deployment?.acknowledge();
-    await controls?.drain(pipeline.positions);
+    const previousWatchlist = options.watched?.();
+    await controls?.drain(pipeline.positions, runOwner);
+    if (previousWatchlist && options.watched) {
+      const current = new Set(options.watched().map(targetKey));
+      for (const target of previousWatchlist) {
+        if (!current.has(targetKey(target)) && !pipeline.positions.get(target)) cache.remove(target);
+      }
+    }
     await pipeline.mode?.beginCycle(started);
     await pipeline.live?.reconcile();
     const targets = cache.list().filter(target=>!pipeline.mode || pipeline.mode.chain.enabledChains.includes(target.chain));
@@ -164,7 +173,7 @@ export async function runLoop(
       }
     }
     if (controls) await pipeline.audit({stage:"worker_cycle",status:"ok",gaps:[],
-      detail:{watched:targets,breaker_until:breakerUntil,loop_interval_sec:options.intervalMs / 1000,duration_ms:elapsed(cycleStarted)}});
+      detail:{watched:targets,configured_watchlist:options.watched?.(),breaker_until:breakerUntil,loop_interval_sec:options.intervalMs / 1000,duration_ms:elapsed(cycleStarted)}});
     log("debug", "loop.cycle", { count: targets.length, duration_ms: elapsed(cycleStarted) });
     await sleep(Math.max(0, delay - (Date.now() - started)), undefined, { signal }).catch((error: unknown) => {
       if (!signal.aborted) throw error;

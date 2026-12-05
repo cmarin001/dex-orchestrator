@@ -16,7 +16,7 @@ import { readJournal } from "../logging/logger.js";
 import type { JournalEvent } from "../logging/types.js";
 import { createControl, controlInputs } from "../control/service.js";
 import { ControlConflict, receiptInput } from "../control/commands.js";
-import { changes, InvalidProviderOrder, reads, type Change } from "../control/phase3.js";
+import { changes, InvalidProviderOrder, reads, phase3Writes } from "../control/phase3.js";
 import { dashboardAccess, type DashboardAuthEnv } from "./auth.js";
 import { dashboardJwt, sensitiveScope } from "./jwt.js";
 import { walletOverview } from "./wallets.js";
@@ -271,15 +271,7 @@ export function createDashboardApi(options: { token?: string; jwt?: ReturnType<t
       return item ? c.json(item) : c.json({error:"not_found"},404);
     });
   }
-  const writes:Array<[string,Change]>=[
-    ["/mode","set_mode"],["/chain","set_chain_routing"],["/controls/chain","set_chain_routing"],["/budget","set_budget"],
-    ["/controls/providers/order", "queue_controls_providers_order"],
-    ["/providers/:id/enable","enable_provider"],["/providers/:id/disable","disable_provider"],
-    ["/strategies/:id/enable","enable_strategy"],["/strategies/:id/disable","disable_strategy"],
-    ["/strategies/:id/params","update_strategy_params"],["/strategies/reload","reload_strategies"],
-    ["/controls/approve/:id","approve_signal"],["/controls/reject/:id","reject_signal"],
-  ];
-  for (const [path,action] of writes) {
+  for (const [path,action] of phase3Writes) {
     app.post("/api/v1"+path,async c=>{
       const text=await c.req.text();
       let raw:unknown;

@@ -24,14 +24,18 @@ ledger. Native network fees appear in receipts and are separate from reported
 settlement-token P&L and the USD spend limit.
 
 Set `DAILY_LIMIT_USD`, `PER_TRADE_LIMIT_USD` and `LIVE_MAX_FEE_NATIVE`
-before setting `EXECUTION_MODE=live`. The fee cap uses wei for EVM,
+before setting `EXECUTION_MODE=live`. The fee cap uses wei for EVM, lamports
+for Solana and satoshis for Bitcoin.
+
 Once the live worker is running, send an authenticated POST to
 `/api/v1/controls/live-execution` with `{"enabled":true}` and wait for
 `live_execution_enabled` in status before expecting orders. Send
-`{"enabled":false}` to disarm. This also blocks new exits and replacements.
-The last applied value survives restart. BTC one-shot mode drains queued
-controls on invocation. An unarmed invocation only reconciles existing IDs.
-lamports for Solana and satoshis for Bitcoin. USD limits apply to entries and
+`{"enabled":false}` to disable new live entries. Protective exits and
+reconciliation remain eligible. Arming is scoped to the current worker session.
+BTC one-shot mode drains queued controls on invocation. An unarmed invocation
+only reconciles existing IDs. [Hermes owner profile](hermes-owner.md)
+
+USD limits apply to entries and
 exits. An unresolved submission blocks subsequent transactions. A rejected
 simulation releases its unused reservation. Use a separate quote API key and
 private RPC URL for the active chain. For Solana use a staked RPC where available.

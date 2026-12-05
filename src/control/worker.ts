@@ -1,5 +1,8 @@
 import { isClose } from "../logging/types.js";
-import { tradeKey } from "../../schemas/common.js";
+import { z } from "zod";
+import { executionAttribution, type ExecutionAttribution } from "./owner-contract.js";
+import { reconKey, targetKey } from "../cache/merge.js";
+import { handoff, tradeKey, type Target } from "../../schemas/common.js";
 import type { ReconStore } from "../cache/contract.js";
 import type { Audit } from "../logging/logger.js";
 import type { JournalEvent } from "../logging/types.js";
@@ -23,9 +26,27 @@ function commandGap(action: Command["action"], positions: Positions, liveConfigu
   return null;
 }
 
+type OwnerCommand = Command & { action: Extract<Command["action"], { type: "owner" }> };
+export type RunOwnerCommand = (command: OwnerCommand) => Promise<string | null>;
+
 export class WorkerControls {
+  readonly ownerExits = new Map<string, ExecutionAttribution>();
+  private readonly watchChanges: { target: Target; watched: boolean }[] = [];
+  watched(initial: readonly Target[]) {
+    const list = new Map(initial.map(target => [reconKey(target), target]));
+    for (const { target, watched } of this.watchChanges) {
+      const key = reconKey(target);
+      const current = list.get(key);
+      if (watched) list.set(key, target);
+      else if (current && targetKey(current) === targetKey(target)) list.delete(key);
+    }
+    return [...list.values()];
+  }
   private entriesPaused = false;
   private discretionaryExitsPaused = false;
+  acceptsLiveSession(id: string | undefined) {
+    return !this.liveConfigured || (this.sessionId !== undefined && this.sessionId === id);
+  }
   get exitsPaused() { return this.discretionaryExitsPaused; }
   readonly safety: SafetyGate;
   get paused() { return this.entriesPaused || this.safety.state() !== "normal"; }
@@ -39,6 +60,14 @@ export class WorkerControls {
     private readonly sessionId?:string) { this.safety = new SafetyGate(inbox.path); }
   private apply(command: Command) {
     const action = command.action;
+    if (action.type === "owner") {
+      const { command: owner } = action;
+      if (owner.name === "set_watch_target" || owner.name === "remove_watch_target") {
+        this.watchChanges.push({
+          target: owner.input.target, watched: owner.name === "set_watch_target",
+        });
+      }
+    }
     if (action.type === "phase3") this.plane?.apply(action.command, command.id);
     if (action.type === "live-execution") this.liveEnabled = action.enabled;
     if (action.type === "pause" || action.type === "resume") this.entriesPaused = action.type === "pause";
@@ -47,7 +76,20 @@ export class WorkerControls {
     if (action.type === "exit") this.exits.add(tradeKey(action.position));
   }
   replay(event: JournalEvent) {
-    if (isClose(event.status) && event.position) this.exits.delete(tradeKey(event.position));
+    if (event.stage === "owner_exit_requested" && event.position) {
+      this.ownerExits.set(tradeKey(event.position), executionAttribution.parse(event.detail));
+    }
+    if (isClose(event.status) && event.position) {
+      this.exits.delete(tradeKey(event.position));
+      this.ownerExits.delete(tradeKey(event.position));
+    }
+    if (event.stage === "live_intent") {
+      const detail = z.object({ coordinator: executionAttribution, position: z.object(handoff) }).safeParse(event.detail);
+      if (detail.success) {
+        const key = tradeKey(detail.data.position);
+        if (detail.data.coordinator.request_id === this.ownerExits.get(key)?.request_id) this.ownerExits.delete(key);
+      }
+    }
     if (event.stage !== "control") return;
     const command = commandSchema.parse(event.detail);
     this.completed.add(command.id);
@@ -55,15 +97,18 @@ export class WorkerControls {
       this.apply(command);
     }
   }
-  async drain(positions: Positions) {
+  async drain(positions: Positions, runOwner?: RunOwnerCommand) {
     await this.plane?.expire();
     for (const cmd of await this.inbox.pending()) {
       if (!this.completed.has(cmd.id)) {
         const a = cmd.action;
         const staleArm = a.type === "live-execution" && a.enabled &&
           this.sessionId !== undefined && cmd.worker_session_id !== this.sessionId;
-        const gap = commandGap(a, positions, this.liveConfigured, this.plane) ??
+        let gap = commandGap(a, positions, this.liveConfigured, this.plane) ??
           (staleArm ? "live_arming_session_mismatch" : null);
+        if (!gap && a.type === "owner" && a.command.name !== "set_watch_target" && a.command.name !== "remove_watch_target") {
+          gap = runOwner ? await runOwner({ ...cmd, action: a }) : "owner_execution_unavailable";
+        }
         if (a.type === "risk") {
           const revision = {config:a.config, actor:cmd.actor, as_of:cmd.at};
           const current = await readRisk(this.riskPath);

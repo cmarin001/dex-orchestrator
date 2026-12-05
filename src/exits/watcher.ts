@@ -1,3 +1,4 @@
+import type { ExecutionAttribution } from "../control/owner-contract.js";
 import type { JevExitRequests } from "../decisions/exit-requests.js";
 import { managedPolicy, type MomentumPositions } from "../strategies/early-momentum/monitor.js";
 import { liquidationValue } from "../strategies/early-momentum/quotes.js";
@@ -26,7 +27,7 @@ import { activeTarget, canExit, stopLossTriggered } from "./policy.js";
 import { paperProceeds } from "../domain/paper-costs.js";
 import { localAgent } from "../mode/local-agent.js";
 
-export async function watchPositions(positions: Positions, equity: Equity, audit: Audit, signal: AbortSignal, _call: CallAgent, refreshMs = 5000, requestedExits = new Set<string>(), live?: ExecutionPort, liveSlippage?: () => Promise<number>, mode?:ModeRuntime, flattenRequested: () => boolean = () => false, discretionaryExitsPaused: () => boolean = () => false, marks:MarketMarkProvider=dexScreenerMarks, momentum?:MomentumPositions, jev?:JevExitRequests) {
+export async function watchPositions(positions: Positions, equity: Equity, audit: Audit, signal: AbortSignal, _call: CallAgent, refreshMs = 5000, requestedExits = new Set<string>(), live?: ExecutionPort, liveSlippage?: () => Promise<number>, mode?:ModeRuntime, flattenRequested: () => boolean = () => false, discretionaryExitsPaused: () => boolean = () => false, marks:MarketMarkProvider=dexScreenerMarks, momentum?:MomentumPositions, jev?:JevExitRequests, ownerExits = new Map<string, ExecutionAttribution>()) {
   log("info", "watcher.started");
   const targets = new Map<string, number>();
   while (!signal.aborted) {
@@ -36,14 +37,14 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
       });
     }
     jev?.prune(positions.list());
-    for (const position of positions.list().sort((a,b) => Number(requestedExits.has(tradeKey(b))) - Number(requestedExits.has(tradeKey(a))))) {
+    for (const position of positions.list().sort((a,b) => Number(requested(b)) - Number(requested(a)))) {
       const { exit_policy: policy, run_id, chain, token, pair, cost_cents } = position;
-      if (!policy || signal.aborted) continue;
+      if ((!policy && !ownerExits.has(tradeKey(position))) || signal.aborted) continue;
       const identity = { run_id, chain, token, pair };
       const fields = { run_id, chain };
       if (managedPolicy(policy)) {
         if (!momentum || live) continue;
-        const forced=flattenRequested() || requestedExits.has(tradeKey(identity));
+        const forced=flattenRequested() || requested(identity);
         const at=Date.now();
         const {state,quote}=await momentum.check(position,at,forced,audit,!discretionaryExitsPaused());
         if (!quote || signal.aborted || quote.expiresAt<=Date.now()) continue;
@@ -91,31 +92,32 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
       await audit({ identity, stage: "position_mark", status: "ok", gaps: [],
         detail: { t: observed, price, source:compatibleSource.data ?? "aggregated" } });
       log("debug","position.marked",{...fields,provider:source});
+      if (positions.get(position)?.run_id !== run_id) continue;
       equity.mark(position, price, observed);
-      const active = activeTarget(policy, at);
-      const previous = targets.get(tradeKey(identity)) ?? activeTarget(policy, policy.entry_at);
+      const active = policy ? activeTarget(policy, at) : 0;
+      const previous = targets.get(tradeKey(identity)) ?? (policy ? activeTarget(policy, policy.entry_at) : 0);
       if (previous !== active) {
         await audit({ identity, stage: "exit_target_changed", status: "ok", gaps: [], detail: { previous, active } });
         targets.set(tradeKey(identity), active);
         log("info", "position.exit_target_changed", fields);
       }
       if (!isFresh(observed, 15_000) || signal.aborted) continue;
-      const forced = flattenRequested() || requestedExits.has(tradeKey(identity));
-      const protective = stopLossTriggered(policy, { price, at });
+      const forced = flattenRequested() || requested(identity);
+      const protective = !!policy && stopLossTriggered(policy, { price, at });
       const proposed = forced ? undefined : await mode?.exitSignal(identity,
-        !protective && policy.mode === "stop_loss" && !discretionaryExitsPaused());
+        !protective && policy?.mode === "stop_loss" && !discretionaryExitsPaused());
       const timedByStrategy = !protective && proposed?.exit === true && !discretionaryExitsPaused();
-      const shouldExit=forced || protective || timedByStrategy || canExit(policy,{price,at});
+      const shouldExit=forced || protective || timedByStrategy || (!!policy && canExit(policy,{price,at}));
       if (!forced && proposed?.allowed===false) continue;
-      if (!shouldExit && (!jev || policy.mode!=="stop_loss")) continue;
+      if (!shouldExit && (!jev || policy?.mode!=="stop_loss")) continue;
       const proceeds = position.paper_costs
         ? paperProceeds(cost_cents,position.entry_price_usd,price,position.paper_costs)
-        : Math.round(cost_cents * price / policy.entry_price);
+        : Math.round(cost_cents * price / (policy?.entry_price ?? position.entry_price_usd));
       if (!Number.isSafeInteger(proceeds)) throw new SystemError("Invalid simulated proceeds");
       const jevSale=!shouldExit ? await approvedJevSale(position,proceeds,at,observed+15_000) : undefined;
       if (!shouldExit && !jevSale) continue;
       // Position monitoring keeps the existing Executor handoff on the local path.
-      const decision = forced || jevSale ? null : await executor(localAgent, identity, { action:"exit",sizer:{status:"SIZED",size_usd:cost_cents/100,max_slippage_bps:0},
+      const decision = forced || jevSale || !policy ? null : await executor(localAgent, identity, { action:"exit",sizer:{status:"SIZED",size_usd:cost_cents/100,max_slippage_bps:0},
         position:{entry_price:policy.entry_price,opened_at:Math.floor(policy.entry_at/1000),max_hold_sec:timedByStrategy ? 1 : policy.max_hold_sec,
           stop_loss_bps:policy.mode==="stop_loss"?policy.stop_loss_bps:10000,take_profit_bps:active},
         market:{quote_price:price,expected_slippage_bps:0,gas_usd:0,now:Math.floor(at/1000)} });
@@ -123,13 +125,21 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
       if ((!protective && decision && decision.status !== "FILLED") || !isFresh(observed,15000) || signal.aborted) continue;
       if (jevSale && !jevReady(jevSale.deadline)) continue;
       if (jevSale) jev?.consume(position);
-      const exit_reason = forced || jevSale ? "manual" : price < policy.entry_price ? "stop" : timedByStrategy || at - policy.entry_at >= policy.max_hold_sec * 1000
+      const exit_reason = forced || jevSale || !policy ? "manual" : price < policy.entry_price ? "stop" : timedByStrategy || at - policy.entry_at >= policy.max_hold_sec * 1000
         ? "timeout" : "target";
       if (live) {
         const slippage=await liveSlippage?.() ?? 0;
         if (jevSale) await audit({identity,stage:"jev_sell_requested",status:"ok",gaps:[],
           detail:{decision_id:jevSale.id,deadline:jevSale.deadline}});
-        if (await live.exit(position,price,slippage,exit_reason,jevSale?()=>jevReady(jevSale.deadline):undefined)) {
+        const activeRequest = ownerExits.get(tradeKey(identity));
+        const closed = await live.exit(position,price,slippage,exit_reason,jevSale?()=>jevReady(jevSale.deadline):undefined,activeRequest)
+          .catch((error: unknown) => {
+            if (activeRequest && live.hasRequest?.(activeRequest.request_id) && error instanceof SystemError &&
+                error.message === "Live execution requires reconciliation") return false;
+            throw error;
+          });
+        if (activeRequest && live.hasRequest?.(activeRequest.request_id)) ownerExits.delete(tradeKey(identity));
+        if (closed) {
           targets.delete(tradeKey(identity));
           requestedExits.delete(tradeKey(identity));
           await publishClose(identity,decision?[{agent:"executor",output:decision}]:[]);
@@ -137,11 +147,15 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
         continue;
       }
       await settlePaper(position,{exit_at:at,exit_price:price,exit_reason,proceeds_cents:proceeds},
-        jevSale?{reason:"jev_discretionary_exit",decision_id:jevSale.id}:undefined);
+        jevSale ? {reason:"jev_discretionary_exit",decision_id:jevSale.id} : undefined);
       await publishClose(identity,decision?[{agent:"executor",output:decision}]:[]);
     }
     await sleep(refreshMs, undefined, { signal }).catch(error => { if (!signal.aborted) throw error; });
   }
+  function requested(position:PositionIdentity) {
+    return requestedExits.has(tradeKey(position)) || ownerExits.has(tradeKey(position));
+  }
+
   function jevReady(deadline:number) {
     return Boolean(jev?.isEnabled() && !discretionaryExitsPaused() && !signal.aborted && Date.now()<deadline);
   }
@@ -158,13 +172,16 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
   async function settlePaper(position:Position,close:PaperClose,detail?:unknown) {
     const { run_id, chain, token, pair }=position;
     const identity={run_id,chain,token,pair};
-    await audit({identity,stage:"executor",status:"paper_close",gaps:[],position,close,detail});
+    const coordinator = ownerExits.get(tradeKey(position));
+    await audit({identity,stage:"executor",status:"paper_close",gaps:[],position,close,
+      detail:coordinator ? {...detail as object, coordinator} : detail});
     positions.close(position);
     equity.close(position,close.proceeds_cents,close.exit_at);
     mode?.plane.noteClose(chain,close.proceeds_cents-position.cost_cents);
     log("info","position.closed",{run_id,chain,outcome:"paper_close",reason:close.exit_reason});
     targets.delete(tradeKey(position));
     requestedExits.delete(tradeKey(position));
+    ownerExits.delete(tradeKey(position));
   }
 
   async function publishClose(identity:PositionIdentity,hops:LogHop[]) {

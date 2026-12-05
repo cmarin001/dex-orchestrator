@@ -5,7 +5,8 @@ import type { ControlService } from "../control/service.js";
 import { failureKind, log } from "../logging/operational.js";
 import { createMcp } from "./tools.js";
 
-export function createMcpHttp(control: ControlService, token: string, actor: string, allowedHosts: string[], readOnly = false) {
+export function createMcpHttp(control: ControlService, token: string, actor: string, allowedHosts: string[], readOnly = false, owner = false) {
+  if (owner && (readOnly || !/^[!-~]{32,256}$/.test(token))) throw new Error("HERMES_OWNER_MCP_TOKEN is required");
   if (!token.trim() && !readOnly) throw new Error("DASHBOARD_API_TOKEN is required");
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control","no-store");
@@ -17,7 +18,7 @@ export function createMcpHttp(control: ControlService, token: string, actor: str
       res.writeHead(401,{"WWW-Authenticate":"Bearer"}).end(); return;
     }
     if (req.method !== "POST") { res.writeHead(405,{Allow:"POST"}).end(); return; }
-    const server = createMcp(control,actor,readOnly);
+    const server = createMcp(control,actor,readOnly,undefined,owner);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator:undefined, enableJsonResponse:true });
     res.once("close", () => { void server.close(); });
     try {

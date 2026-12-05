@@ -1,3 +1,4 @@
+import { ownerWorker } from "./control/owner-worker.js";
 import { configuredReconFeedShadow } from "./market-data/recon-feed-shadow.js";
 import { JevExitRequests } from "./decisions/exit-requests.js";
 import { earlyMomentumId } from "../schemas/early-momentum.js";
@@ -165,7 +166,7 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void>
   ) : undefined;
   const targets = z.array(targetSchema).parse(JSON.parse(env.WATCHLIST) as unknown)
     .map(({ chain, token, pair }) => ({ chain, token: normalizeAddress(chain, token), pair: normalizeAddress(chain, pair) }));
-  if (!targets.length && !discovery) throw new Error("Configure a watchlist or enable discovery");
+  if (!controls.watched(targets).length && !targets.length && !discovery) throw new Error("Configure a watchlist or enable discovery");
   const uniqueTargets = [...new Map(targets.map((target) => [targetKey(target), target])).values()];
   const equity = new Equity(env.INITIAL_EQUITY_CENTS);
 
@@ -180,7 +181,7 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void>
   log("info", "worker.started", { count: uniqueTargets.length });
   await audit({stage:"worker_lifecycle",status:"ok",gaps:[],detail:"running"});
   const options = {
-    targets: uniqueTargets, discovery, marks:dexScreenerMarks,
+    targets: uniqueTargets, watched: () => controls.watched(uniqueTargets), discovery, marks:dexScreenerMarks,
     reconFeedShadow: configuredReconFeedShadow(mode, process.env), intervalMs: env.LOOP_INTERVAL_MS,
     breakerFailures: env.BREAKER_FAILURES, breakerCooldownMs: env.BREAKER_COOLDOWN_MS,
     goPlusAccessToken: await secretText(process.env,"GOPLUS_ACCESS_TOKEN"),
@@ -219,9 +220,10 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void>
   };
   const sellRequests=trading ? new JevExitRequests(trading.sell,
     ()=>runtime.allowsJevTrading() && !deployment.paused() && (!live || live.enabled())) : undefined;
-  const watcher = watchPositions(positions, equity, audit, abort.signal, pipeline.call, env.MARK_REFRESH_MS, controls.exits, live, async () => (await pipeline.riskConfig()).max_slippage_bps, runtime, () => controls.safety.flattenRequested(), () => controls.exitsPaused,options.marks,momentumPositions,sellRequests).finally(() => abort.abort());
+  const watcher = watchPositions(positions, equity, audit, abort.signal, pipeline.call, env.MARK_REFRESH_MS, controls.exits, live, async () => (await pipeline.riskConfig()).max_slippage_bps, runtime, () => controls.safety.flattenRequested(), () => controls.exitsPaused,options.marks,momentumPositions,sellRequests,controls.ownerExits).finally(() => abort.abort());
   const refresh = refreshRecon(options, pipeline, cache, abort.signal).finally(() => abort.abort());
-  const loop = runLoop(options, pipeline, abort.signal, cache, controls).finally(() => abort.abort());
+  const runOwner = ownerWorker({pipeline, cache, marks:options.marks, controls, auditPath:env.AUDIT_PATH, signal:abort.signal});
+  const loop = runLoop(options, pipeline, abort.signal, cache, controls, runOwner).finally(() => abort.abort());
   const results = await Promise.allSettled([loop, refresh, watcher]);
   await shadow?.settled();
   await audit({stage:"worker_lifecycle",status:"ok",gaps:[],detail:"stopped"});

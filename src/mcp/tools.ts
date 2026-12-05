@@ -3,22 +3,27 @@ import type { ZodObject } from "zod";
 import { empty, ControlConflict, receiptInput } from "../control/commands.js";
 import { auditQuery, controlInputs, type ControlService } from "../control/service.js";
 import { entityRoutes } from "../control/entity-reads.js";
-import { changes, input, type Change } from "../control/phase3.js";
+import { changes, input, phase3Writes, type Change } from "../control/phase3.js";
 import { reflectionCatalog } from "../introspection/catalog.generated.js";
 import { reflect, reflectionInput, reflectionToolName } from "../introspection/reflection.js";
-import { modelReadAllowed, toolPolicy, type Grants } from "../harness/policy.js";
+import { ownerInputs, type OwnerCommandName } from "../control/owner-contract.js";
+import { disarmInput, safetyActions, safetyInput } from "../control/safety.js";
+import { checkGrants, discoverCapabilities, grantInput, modelReadAllowed, toolPolicy, type Grants } from "../harness/policy.js";
+import { liveViews } from "../live/publisher.js";
 import { failureKind, log } from "../logging/operational.js";
 
-export function createMcp(control: ControlService, actor: string, readOnly = false, harness?: { grants: Grants }) {
+export function createMcp(control: ControlService, actor: string, readOnly = false, harness?: { grants: Grants }, owner = false) {
   const server = new McpServer({ name:"dex-orchestrator", version:"1.0.0" });
+  const matrix: { tool: string; access: "read" | "write"; path: string }[] = [];
   function tool(name: string, description: string, inputSchema: ZodObject, readOnlyHint: boolean,
-    call: (input: unknown) => Promise<Record<string, unknown>>) {
+    call: (input: unknown) => Promise<Record<string, unknown>>, path = "journal projection") {
     const modelNames: Record<string, string> = { get_recent_audit: "get_audit", get_candidates: "list_candidates",
       get_risk: "get_risk_config", get_providers: "list_providers", get_chain_routing: "get_chain" };
     const exposed = harness ? modelNames[name] ?? name : name;
     if ((readOnly || harness) && !readOnlyHint) return;
     if (harness && !modelReadAllowed(exposed, harness.grants)) return;
     const label = harness ? toolPolicy(exposed)?.description ?? description : description;
+    matrix.push({tool:exposed,access:readOnlyHint ? "read" : "write",path});
     server.registerTool(exposed, { description: label, inputSchema, annotations:{readOnlyHint} }, async input => {
       if (harness && !modelReadAllowed(exposed, await control.harnessGrants.read(actor))) {
         return { isError: true, content: [{ type: "text", text: "Tool unavailable for this profile" }] };
@@ -34,30 +39,30 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
     });
   }
   for (const entry of reflectionCatalog) {
-    if (entry.mcp_allowed) {
+    if (entry.mcp_allowed || (owner && !readOnly && !harness)) {
       tool(reflectionToolName(entry), "Read-only file metadata and redacted audit tail.", reflectionInput, true,
-        raw => reflect(entry, reflectionInput.parse(raw), control.readEvents));
+        raw => reflect(entry, reflectionInput.parse(raw), control.readEvents), entry.route);
     }
   }
-  for (const { tool: name, method, schema, description } of entityRoutes) {
+  for (const { tool: name, method, schema, description, path } of entityRoutes) {
     tool(name, description, schema, true, async raw => {
       const result = await control[method](raw);
       if (result === null) throw new ControlConflict("Unknown or ambiguous run ID");
       return result;
-    });
+    }, path);
   }
   tool("get_receipts_request_id", "Read your queued, applied or rejected worker command by its original request ID.", receiptInput, true,
     async raw => {
       const result = await control.receipt(raw, actor);
       if (!result) throw new ControlConflict("Receipt not found");
       return result;
-    });
-  tool("get_status","Read the paper worker, breaker and entry pause state.",empty,true,control.status);
-  tool("list_positions","Read open paper positions and their latest recorded marks.",empty,true,control.positions);
-  tool("get_equity","Read published paper equity, drawdown and recent history.",empty,true,control.equity);
-  tool("get_recent_audit","Read paginated paper audit events.",auditQuery,true,control.audit);
-  tool("get_candidates","Read the last scan and watched targets.",empty,true,control.candidates);
-  tool("get_risk","Read the current risk configuration.",empty,true,control.risk);
+    }, "/api/v1/receipts/:request_id");
+  tool("get_status","Read the paper worker, breaker and entry pause state.",empty,true,control.status,"/api/v1/status");
+  tool("list_positions","Read open paper positions and their latest recorded marks.",empty,true,control.positions,"/api/v1/positions");
+  tool("get_equity","Read published paper equity, drawdown and recent history.",empty,true,control.equity,"/api/v1/equity");
+  tool("get_recent_audit","Read paginated paper audit events.",auditQuery,true,control.audit,"/api/v1/audit");
+  tool("get_candidates","Read the last scan and watched targets.",empty,true,control.candidates,"/api/v1/candidates");
+  tool("get_risk","Read the current risk configuration.",empty,true,control.risk,"/api/v1/risk");
   const controls = [
     ["set_live_execution","live-execution","Queue a switch for new live entries on a configured live worker. Protective exits and reconciliation remain eligible."],
     ["pause_entries","pause","Queue a pause of new paper entries. Exits continue."],
@@ -69,14 +74,14 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
     ["reject_token","reject","Queue a permanent block on new paper entries for a token and chain."],
   ] as const;
   for (const [name, type, description] of controls) {
-    tool(name, description, controlInputs[type], false, input => control.submit(type,input,actor));
+    tool(name, description, controlInputs[type], false, input => control.submit(type,input,actor), "/api/v1/controls/" + type);
   }
   const reads = [
     ["get_providers","providers"],["list_strategies","strategies"],["get_mode","mode"],
     ["get_chain_routing","chain"],["get_budget","budget"],["get_recent_signals","signals"],
   ] as const;
   for (const [name,resource] of reads) {
-    tool(name,"Read "+resource+" from the worker journal.",empty,true,()=>control.phase3.read(resource));
+    tool(name,"Read "+resource+" from the worker journal.",empty,true,()=>control.phase3.read(resource), "/api/v1/"+resource);
   }
   for (const [name,resource] of [["get_provider","providers"],["get_strategy","strategies"]] as const) {
     tool(name,"Read a single "+resource.slice(0,-1)+" by ID.",input.id,true,async raw=>{
@@ -85,12 +90,55 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
       const items="items" in result ? result.items : [];
       if (!Array.isArray(items) || !items.length) throw new ControlConflict("Unknown "+resource.slice(0,-1));
       return items[0]!;
-    });
+    }, "/api/v1/"+resource+"/:id");
   }
   for (const name of Object.keys(changes) as Change[]) {
     // The worker applies these on the next cycle. Approvals cannot directly submit a trade.
     tool(name,"Queue "+name.replaceAll("_"," ")+" for the next worker cycle.",changes[name].schema,false,
-      raw=>control.phase3.mutate(name,raw,actor));
+      raw=>control.phase3.mutate(name,raw,actor), phase3Writes.filter(([, change])=>change===name).map(([path])=>"/api/v1"+path).join(", "));
+  }
+  if (owner && !readOnly && !harness) {
+    const descriptions: Record<OwnerCommandName, string> = {
+      request_quote: "Request an entry or exit quote. Paper marks are indicative. Poll get_execution_status for the result.",
+      submit_entry_swap: "Submit an exact USD-cent spot entry size through the worker. No strategy signal required.",
+      submit_exit_swap: "Request a full spot exit from a tracked position. Poll status for settlement.",
+      close_position: "Close a tracked position in the configured execution mode. Poll status for settlement.",
+      reconcile_transactions: "Reconcile all outstanding live intents from the worker journal without broadcasting.",
+      set_watch_target: "Persist an exact chain, token and pool target for the worker to watch.",
+      remove_watch_target: "Remove a watched target. An open position can still require market monitoring.",
+    };
+    for (const name of Object.keys(ownerInputs) as OwnerCommandName[]) {
+      tool(name, descriptions[name], ownerInputs[name], false, raw => control.submitOwner(name, raw, actor),
+        "owner inbox → worker");
+    }
+    for (const action of safetyActions) {
+      const schema = action === "disarm-signer" ? disarmInput : safetyInput;
+      tool(action.replaceAll("-", "_"), "Activate " + action + " on the shared worker safety gate.", schema, false,
+        raw => control.safety.activate(action, actor, schema.parse(raw).request_id), "/api/v1/controls/" + action);
+    }
+    tool("get_execution_status", "Read the durable result and transaction status for an owner request.", receiptInput, true,
+      async raw => {
+        const result = await control.ownerExecution(raw, actor);
+        if (!result) throw new ControlConflict("Execution request not found");
+        return result;
+      }, "owner journal");
+    tool("get_watchlist", "Read configured watch targets and journaled token rejections.", empty, true, control.watchlist, "worker configuration");
+    tool("get_live_view", "Read the current trade and market views projected from the audit journal.", empty, true,
+      async () => ({ items:liveViews(await control.readEvents()) }), "/live-view");
+    tool("get_wallets", "Read public wallet addresses and configured balance observations.", empty, true, control.wallets, "/api/v1/wallets");
+    tool("get_health", "Read worker health and mode.", empty, true, control.health, "/api/v1/health");
+    tool("get_system_health", "Read worker lifecycle, cycle latencies and journal health.", empty, true, control.systemHealth, "/api/v1/system/health");
+    tool("get_harness_capabilities", "Read the authenticated actor's harness tool policy.", empty, true,
+      async () => ({tools:discoverCapabilities(await control.harnessGrants.read(actor))}), "/harness/capabilities");
+    tool("set_harness_permissions", "Set the authenticated actor's harness grants.", grantInput, false, async raw => {
+      const parsed = grantInput.parse(raw);
+      const error = checkGrants(parsed.grants);
+      if (error) throw new ControlConflict(error);
+      await control.harnessGrants.replace(actor, parsed.grants);
+      return parsed;
+    }, "/permissions");
+    tool("get_owner_parity", "List tools registered for this owner profile and their underlying paths.", empty, true,
+      async () => ({items:matrix}), "MCP registration");
   }
   if (!harness) server.registerResource("audit journal", "audit://journal", {mimeType:"application/json",description:"Read-only audit tail."},
     async uri => ({contents:[{uri:uri.href,mimeType:"application/json",text:JSON.stringify(await control.audit({limit:50}))}]}));

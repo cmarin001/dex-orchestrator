@@ -3,6 +3,7 @@ import bs58 from "bs58";
 import { z } from "zod";
 import type { WalletConfig } from "../../../schemas/wallet-config.js";
 import type { solanaKey } from "../key-source.js";
+import type { QuoteRequest } from "../../execution/port.js";
 import type { ChainAdapter } from "../signer.js";
 
 const jupiter = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
@@ -29,18 +30,33 @@ export function solanaAdapter(config: WalletConfig, key: Awaited<ReturnType<type
     if (!response.ok) throw new Error("QUOTE_UNAVAILABLE");
     return response.json();
   }
+  async function getQuote(input: QuoteRequest) {
+    const { amount_in, slippage_bps } = input;
+    const inputMint = new PublicKey(input.token_in).toBase58();
+    const outputMint = new PublicKey(input.token_out).toBase58();
+    if (inputMint === outputMint) throw new Error("ROUTE_MISMATCH");
+    const params = new URLSearchParams({inputMint,outputMint,amount:amount_in,slippageBps:String(slippage_bps)});
+    const raw = await jup("quote?"+params,{});
+    const q = quoteSchema.safeParse(raw);
+    if (!q.success || q.data.inputMint !== inputMint || q.data.outputMint !== outputMint ||
+        BigInt(q.data.inAmount) !== BigInt(amount_in)) throw new Error("QUOTE_MISMATCH");
+    return {raw, quote:q.data, inputMint, outputMint};
+  }
   return {
+    async quote(input) {
+      const {raw, quote} = await getQuote(input);
+      const out = z.object({outAmount:integer}).safeParse(raw);
+      if (!out.success || BigInt(quote.otherAmountThreshold) <= 0n ||
+          BigInt(out.data.outAmount) < BigInt(quote.otherAmountThreshold)) throw new Error("QUOTE_MISMATCH");
+      return {...input,provider:"jupiter",amount_out:out.data.outAmount,
+        min_amount_out:quote.otherAmountThreshold,retrieved_at:Date.now()};
+    },
     chain:"solana",
     address:async () => owner,
     async prepare(intent) {
       if (intent.route !== "jupiter" || intent.token_in === intent.token_out) throw new Error("ROUTE_MISMATCH");
-      const inputMint = new PublicKey(intent.token_in).toBase58();
-      const outputMint = new PublicKey(intent.token_out).toBase58();
-      const params = new URLSearchParams({inputMint,outputMint,amount:intent.amount_in,slippageBps:"0"});
-      const raw = await jup("quote?"+params,{});
-      const q = quoteSchema.parse(raw);
-      if (q.inputMint !== inputMint || q.outputMint !== outputMint || BigInt(q.inAmount) !== BigInt(intent.amount_in) ||
-          BigInt(q.otherAmountThreshold) < BigInt(intent.min_amount_out)) throw new Error("QUOTE_MISMATCH");
+      const {raw, quote:q, inputMint, outputMint} = await getQuote({...intent,slippage_bps:0});
+      if (BigInt(q.otherAmountThreshold) < BigInt(intent.min_amount_out)) throw new Error("QUOTE_MISMATCH");
       const swap = swapSchema.parse(await jup("swap",{method:"POST",body:JSON.stringify({quoteResponse:raw,
         userPublicKey:owner,wrapAndUnwrapSol:false,dynamicComputeUnitLimit:false})}));
       const initial = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction,"base64"));

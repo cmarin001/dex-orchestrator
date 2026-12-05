@@ -2,7 +2,7 @@ import { isFill, isClose } from "../logging/types.js";
 import { randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
 import { z } from "zod";
-import { normalizeAddress, tradeKey } from "../../schemas/common.js";
+import { normalizeAddress, tradeKey, targetSchema } from "../../schemas/common.js";
 import { defaultRisk } from "../../schemas/risk-config.js";
 import { equityCurveSchema } from "../../schemas/equity-curve.js";
 import { chartPointSchema } from "../../schemas/live-view.js";
@@ -17,6 +17,10 @@ import { createPhase3Api } from "./phase3.js";
 import { HarnessGrants } from "../harness/policy.js";
 import { SafetyGate } from "./safety.js";
 import { AmbiguousRun, chainQuery, chains, deskTradeQuery, deskTrades, entityEvents, entityId, funnel, performance, rangeQuery, tradePage, tradeQuery } from "./entity-reads.js";
+import { ownerAction, type OwnerCommandName } from "./owner-contract.js";
+import { ownerEvidence } from "./owner-status.js";
+import { targetKey, reconKey } from "../cache/merge.js";
+import { walletOverview } from "../dashboard-api/wallets.js";
 import { join, dirname } from "node:path";
 
 export const auditQuery = z.strictObject({
@@ -86,6 +90,7 @@ export function createControl(options: { auditPath: string; riskPath: string; in
   events?: () => Promise<JournalEvent[]>; budgetPath?:string; deployHealth?: { version: string; intervalMs: number } }) {
   const events = options.events ?? (() => readJournal(options.auditPath, true));
   const inbox = new Inbox(options.inboxPath ?? options.auditPath + ".controls");
+  const wallets = walletOverview(options.auditPath);
   const harnessGrants = new HarnessGrants(join(inbox.path, "harness-grants"));
   const safety = new SafetyGate(inbox.path);
   const risk = async () => (await readRisk(options.riskPath)) ?? { config: defaultRisk, as_of: null, actor: null };
@@ -127,6 +132,54 @@ export function createControl(options: { auditPath: string; riskPath: string; in
   }
   return {
     phase3,
+    wallets,
+    async watchlist() {
+      const journal = await events();
+      const baseline = journal.findLastIndex(event => event.stage === "worker_cycle" && event.status === "ok" &&
+        z.object({configured_watchlist:z.array(targetSchema)}).safeParse(event.detail).success);
+      const recorded = z.object({configured_watchlist:z.array(targetSchema)}).safeParse(journal[baseline]?.detail);
+      const defaultTargets = recorded.data?.configured_watchlist ??
+        z.array(targetSchema).parse(JSON.parse(process.env.WATCHLIST ?? "[]"));
+      const targets = new Map(defaultTargets.map(target => [reconKey(target), target]));
+      const rejected = new Map<string, {chain:string;token:string}>();
+      for (const [index, event] of journal.entries()) {
+        if (event.stage !== "control" || event.status !== "ok") continue;
+        const { action } = commandSchema.parse(event.detail);
+        if (action.type === "reject") rejected.set(reconKey(action.target), action.target);
+        if (action.type !== "owner" || index <= baseline) continue;
+        const owner = action.command;
+        if (owner.name === "set_watch_target") targets.set(reconKey(owner.input.target), owner.input.target);
+        if (owner.name === "remove_watch_target") {
+          const key = reconKey(owner.input.target);
+          const current = targets.get(key);
+          if (current && targetKey(current) === targetKey(owner.input.target)) targets.delete(key);
+        }
+      }
+      return { items: [...targets.values()], rejected: [...rejected.values()] };
+    },
+    async submitOwner(name: OwnerCommandName, raw: unknown, actor: string) {
+      const owner = ownerAction.parse({ name, input: raw });
+      const journal = await events();
+      const session = owner.name === "submit_entry_swap" ? workerSession(journal).id : undefined;
+      const { command, created } = await inbox.submit(owner.input.request_id, actor, JSON.stringify(owner),
+        async () => ({type:"owner",command:owner}), session);
+      return commandReceipt(command, events, created);
+    },
+    async ownerExecution(raw: unknown, actor: string) {
+      const { request_id } = receiptInput.parse(raw);
+      const command = await inbox.find(request_id);
+      if (!command || command.actor !== actor || command.action.type !== "owner") return null;
+      const journal = await events();
+      const receipt = await commandReceipt(command, async () => journal);
+      const evidence = ownerEvidence(journal, { request_id, actor });
+      const { result, intent, settled, exit, closedElsewhere, txHash } = evidence;
+      const state = settled?.status ?? (result?.stage === "owner_quote" ? "quoted" : result?.stage === "owner_reconcile" ? "reconciled" : result?.status) ??
+        (intent ? "pending_reconciliation" : exit ? closedElsewhere ? "closed_elsewhere" : "awaiting_exit" : receipt.state);
+      return { request_id, actor, command: command.action.command.name, state, tx_hash: txHash,
+        gaps: settled?.gaps ?? result?.gaps ?? receipt.gaps,
+        result: result?.detail ?? settled?.detail ?? null,
+        position_run_id: result?.position?.run_id ?? settled?.position?.run_id ?? exit?.position?.run_id ?? null };
+    },
     harnessGrants,
     safety,
     readEvents: events,
