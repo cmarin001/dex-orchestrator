@@ -55,7 +55,7 @@ test("overview and REST/MCP health never read journal bytes at 142 and 426 MB", 
   }
   const mcpView = await client.callTool({name:"get_worker_overview"});
   assert.ok(!mcpView.isError);
-  assert.equal(mcpView.structuredContent?.journalOffset,100);
+  assert.deepEqual(mcpView.structuredContent,view);
   assert.equal((await rest.request("/api/v1/overview")).status,401);
   await publishWorkerView(auditPath,{...view,replayReady:false,state:"starting"});
   assert.equal((await rest.request("/api/v1/overview",{headers})).status,503);
