@@ -292,8 +292,6 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boole
   };
   const sellRequests=trading ? new JevExitRequests(trading.sell,
     ()=>runtime.allowsJevTrading() && !deployment.paused() && (!live || live.enabled())) : undefined;
-  const watcher = watchPositions(positions, equity, audit, abort.signal, pipeline.call, env.MARK_REFRESH_MS, controls.exits, live, async () => (await pipeline.riskConfig()).max_slippage_bps, runtime, () => controls.safety.flattenRequested(), () => controls.exitsPaused,options.marks,momentumPositions,sellRequests,controls.ownerExits, request=>controls.ownerExitAllowed(request), () => controls.delegatedFlatten()).finally(() => abort.abort());
-  const refresh = refreshRecon(options, pipeline, cache, abort.signal).finally(() => abort.abort());
   const runOwner = ownerWorker({pipeline, cache, marks:options.marks, controls, auditPath:env.AUDIT_PATH, signal:abort.signal,
     validateJev: async settings => {
       if (!settings) return null;
@@ -318,6 +316,13 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boole
         return null;
       } catch { return "execution_profile_invalid"; }
     }});
+  // Apply queued paper settings before Recon selects its first provider scope.
+  if (mode === "paper") {
+    await controls.drain(positions, runOwner);
+    if (controls.restartRequested) abort.abort();
+  }
+  const watcher = watchPositions(positions, equity, audit, abort.signal, pipeline.call, env.MARK_REFRESH_MS, controls.exits, live, async () => (await pipeline.riskConfig()).max_slippage_bps, runtime, () => controls.safety.flattenRequested(), () => controls.exitsPaused,options.marks,momentumPositions,sellRequests,controls.ownerExits, request=>controls.ownerExitAllowed(request), () => controls.delegatedFlatten()).finally(() => abort.abort());
+  const refresh = refreshRecon(options, pipeline, cache, abort.signal).finally(() => abort.abort());
   const loop = runLoop(options, pipeline, abort.signal, cache, controls, runOwner).finally(() => abort.abort());
   const results = await Promise.allSettled([loop, refresh, watcher]);
   process.off("SIGINT",shutdown);
