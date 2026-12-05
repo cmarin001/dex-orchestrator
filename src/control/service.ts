@@ -1,3 +1,4 @@
+import { readWorkerView, workerViewReady } from "../state/worker-view.js";
 import { engineOwnerActor } from "./delegates.js";
 import type { GrantBinding, OwnerGrant } from "./owner-grant.js";
 import { isFill, isClose } from "../logging/types.js";
@@ -95,7 +96,7 @@ function latencySummary(samples: number[]) {
 }
 
 export function createControl(options: { ownerGrant?: Pick<OwnerGrant,"permits">; auditPath: string; riskPath: string; inboxPath?: string;
-  events?: () => Promise<JournalEvent[]>; budgetPath?:string; deployHealth?: { version: string; intervalMs: number } }) {
+  events?: () => Promise<JournalEvent[]>; workerView?: boolean; budgetPath?:string; deployHealth?: { version: string; intervalMs: number } }) {
   const events = options.events ?? (() => readJournal(options.auditPath, true));
   const inbox = new Inbox(options.inboxPath ?? options.auditPath + ".controls");
   const wallets = walletOverview(options.auditPath);
@@ -226,7 +227,19 @@ export function createControl(options: { ownerGrant?: Pick<OwnerGrant,"permits">
     harnessGrants,
     safety,
     readEvents: events,
+    async overview() {
+      const view = await readWorkerView(options.auditPath);
+      if (!workerViewReady(view) || !view.overview) throw new Error("WORKER_VIEW_UNAVAILABLE");
+      return view;
+    },
     async health() {
+      if (options.workerView) {
+        const view = await readWorkerView(options.auditPath);
+        if (!workerViewReady(view)) throw new Error("WORKER_VIEW_UNAVAILABLE");
+        return { status: "ok", ok: true, mode: view.mode, journal_readable: true,
+          version: options.deployHealth?.version ?? view.revision, last_cycle_at: view.lastCycleAt,
+          loop_interval_sec: view.intervalMs / 1000 };
+      }
       const journal = await readableJournal();
       return { status: "ok", ok: true, mode: executionMode(journal), journal_readable: true,
         version: options.deployHealth?.version ?? null, last_cycle_at: workerState(journal).cycle?.at ?? null,

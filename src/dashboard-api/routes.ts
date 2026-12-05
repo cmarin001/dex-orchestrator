@@ -29,13 +29,13 @@ import type { Context } from "hono";
 
 export const dashboardRoutes = new Set(["/permissions", "/harness/capabilities", "/health", "/equity", "/journal", "/live-view", "/live-view/stream", "/trades", "/risk-config"]);
 const receiptPath = "/api/v1/receipts/:request_id";
-const apiPaths = new Set([...["health","status","positions","equity","audit","candidates","risk","wallets","system/health","controls/providers/order"],
+const apiPaths = new Set([...["health","overview","status","positions","equity","audit","candidates","risk","wallets","system/health","controls/providers/order"],
   ...safetyActions.map(name => "controls/" + name),
   ...Object.keys(controlInputs).map(name => "controls/" + name)].map(name => "/api/v1/" + name));
 
 
 export function createDashboardApi(options: { ownerGrant?: Pick<OwnerGrant,"permits">; engineAccess?:EngineAccess; token?: string; jwt?: ReturnType<typeof dashboardJwt>; auditPath: string; riskPath: string;
-  initialCents: number; deployHealth?: { version: string; intervalMs: number }; actor?: string; origin?: string; events?: () => Promise<JournalEvent[]>; inboxPath?: string; apiLogPath?: string }) {
+  initialCents: number; workerView?: boolean; deployHealth?: { version: string; intervalMs: number }; actor?: string; origin?: string; events?: () => Promise<JournalEvent[]>; inboxPath?: string; apiLogPath?: string }) {
   const app = new Hono<DashboardAuthEnv>();
   const requireElevated = (c: Context<DashboardAuthEnv>) => {
     if (!options.jwt) return;
@@ -182,6 +182,7 @@ export function createDashboardApi(options: { ownerGrant?: Pick<OwnerGrant,"perm
       }
     });
   }
+  app.get("/api/v1/overview", async c => c.json(await control.overview()));
   app.get("/api/v1/system/health", async c => c.json(await control.systemHealth()));
   const wallets = walletOverview(options.auditPath);
   app.get("/api/v1/wallets", async c => c.json(await wallets()));

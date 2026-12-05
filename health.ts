@@ -1,7 +1,8 @@
+import { readWorkerView, workerViewReady } from "./src/state/worker-view.js";
 import { secretText } from "./src/config/secrets.js";
 import { text } from "node:stream/consumers";
 import { tradeKey } from "./schemas/common.js";
-import { readJournal, replayPositions } from "./src/logging/logger.js";
+import { replayPositions, streamJournal } from "./src/logging/logger.js";
 
 async function check() {
   if (process.argv[2] === "--positions") {
@@ -10,8 +11,10 @@ async function check() {
     return true;
   }
   if (process.argv[2] === "--replay") {
-    const journal=await readJournal(process.env.AUDIT_PATH ?? "data/audit.jsonl",true);
-    const replay=journal.findLast(row=>row.stage==="worker_replay");
+    let replay;
+    for await (const row of streamJournal(process.env.AUDIT_PATH ?? "data/audit.jsonl",true)) {
+      if (row.stage === "worker_replay") replay = row;
+    }
     if (!replay || Date.parse(replay.at)<Number(process.argv[3])) return false;
     const detail=replay.detail as {position_keys?:string[]};
     process.stdout.write(JSON.stringify(detail.position_keys)+"\n");
@@ -35,14 +38,7 @@ async function check() {
     return response.ok;
   }
   if (svc==="worker" && process.argv[2]===undefined) {
-    const journal=await readJournal(process.env.AUDIT_PATH ?? "data/audit.jsonl",true);
-    const lifecycle=journal.findLast(event=>event.stage==="worker_lifecycle");
-    const heartbeat=journal.findLast(event=>event.stage==="worker_cycle");
-    if (lifecycle?.detail!=="running") return false;
-    const at=Math.max(Date.parse(lifecycle.at),heartbeat ? Date.parse(heartbeat.at) : 0);
-    const delay=Math.max(180_000,Number(process.env.LOOP_INTERVAL_MS ?? 90_000)*3,
-      Number(process.env.BREAKER_COOLDOWN_MS ?? 180_000)*2);
-    return Date.now()-at<=delay;
+    return workerViewReady(await readWorkerView(process.env.AUDIT_PATH ?? "data/audit.jsonl"));
   }
   if (process.env.DASHBOARD_AUTH_MODE === "auth0") {
     const mcp = svc === "mcp";

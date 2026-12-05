@@ -1,0 +1,13 @@
+services:
+  worker:
+    environment:
+      EXECUTION_MODE: paper
+      RECON_MARK_PILOT: "true"
+      RECON_FEED_URL: http://collector:8876
+    networks:
+      default: {}
+      recon_private: {}
+networks:
+  recon_private:
+    name: dex-recon-private
+    external: true

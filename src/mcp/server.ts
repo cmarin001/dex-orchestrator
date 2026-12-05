@@ -15,6 +15,7 @@ const full = env.MCP_PROFILE === "engine-owner";
 const delegates = full ? configuredDelegates(env) : undefined;
 const control = createControl({
   ownerGrant:grant ?? delegates,
+  workerView:true,
   auditPath:env.AUDIT_PATH ?? "data/audit.jsonl",
   riskPath:env.RISK_CONFIG_PATH ?? "data/risk-config.jsonl",
   inboxPath:env.CONTROL_INBOX_PATH,

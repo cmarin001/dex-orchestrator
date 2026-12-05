@@ -4,7 +4,6 @@ import type { ScannerRow } from "../../schemas/scanner.js";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ProviderError } from "../providers/types.js";
-import type { ReconFeedShadow } from "../market-data/recon-feed-shadow.js";
 import type { MarketMarkProvider } from "../market-data/contract.js";
 import type { Target } from "../../schemas/common.js";
 import type { ReconStore } from "../cache/contract.js";
@@ -22,11 +21,11 @@ export interface LoopOptions {
   breakerFailures: number;
   breakerCooldownMs: number;
   discovery?: DiscoveryScope;
+  collectorMarkPilot?: boolean;
   goPlusAccessToken?: string;
   social?: {x?:string;reddit?:string;subreddit?:string};
   etherscanApiKey?: string;
   marks?: MarketMarkProvider;
-  reconFeedShadow?: ReconFeedShadow;
 }
 
 export async function runLoop(
@@ -57,6 +56,9 @@ export async function runLoop(
     }
     await pipeline.mode?.beginCycle(started);
     await pipeline.live?.reconcile();
+    if (options.collectorMarkPilot) {
+      await pipeline.audit({stage:"collector_ingest",status:"skipped",gaps:["feed_entries_not_ready"]});
+    }
     const targets = cache.list().filter(target=>!pipeline.mode || pipeline.mode.chain.enabledChains.includes(target.chain));
     const run_id = randomUUID();
     const snapshots = new Map<string, ReturnType<ReconStore["read"]>>();
