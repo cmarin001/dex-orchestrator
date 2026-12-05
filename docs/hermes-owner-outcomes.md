@@ -30,7 +30,7 @@ The dashboard dispatch for every registered operation uses the named control in 
 | --- | --- | --- | --- |
 | Operator sign-in, then controls for risk, arm, quotes, entries and closes | Engine REST operation names match direct owner MCP exactly | Same inbox, risk revision, signer journal and settlement projection; no browser-only success state | Browser walkthrough and independent MCP parity test |
 | Create delegate and set access | `create_delegate`, `set_delegate_access`, `list_delegates` via the common contract, direct owner only | Atomic grant registry, independent epochs, invalidated queued work with sent work still reconcilable | Dual-client isolation, OFF–ON and signing preparation tests |
-| Jev configuration and status | `configure_jev`, `get_jev_status` | Typed config revision, reload acknowledgement and decision audit. Direct and protective paths do not wait on an advisory call. | Offline worker reload and provider-outage control test |
+| Jev configuration and status | `configure_jev`, `get_jev_status` | Typed trading or paper-review revision, provisioned shadow enable/disable, reload acknowledgement and decision audit. Direct and protective paths do not wait on an advisory call. | Offline worker reload and provider-outage control test |
 
 The [generated registration appendix](hermes-owner-parity.md) provides the exact read tool inventory and aliases.
 

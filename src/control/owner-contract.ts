@@ -1,4 +1,4 @@
-import { jevTradingConfig } from "../../schemas/jev-control.js";
+import { jevRevisionConfig } from "../../schemas/jev-control.js";
 import { executionLimits,profileId } from "../../schemas/execution-profile.js";
 import { PublicKey } from "@solana/web3.js";
 import { grantBinding } from "./owner-grant.js";
@@ -20,7 +20,7 @@ const position = { run_id: z.string().min(1).max(200) };
 export const lifecycleAction = z.enum(["emergency_stop","recover_emergency","flatten","recover_flatten",
   "disarm_signer","rearm_signer","trip_breaker","reset_breaker","reconcile_resume"]);
 export const ownerInputs = {
-  configure_jev: z.strictObject({...fields,config:jevTradingConfig.nullable()}),
+  configure_jev: z.strictObject({...fields,config:jevRevisionConfig}),
   manage_lifecycle: z.strictObject({...fields, action:lifecycleAction}),
   apply_execution_profile: z.strictObject({...fields,config:z.strictObject({profile_id:profileId,limits:executionLimits.optional()})}),
   partial_exit: z.strictObject({...fields,...position, amount_bps:z.number().int().min(1).max(9999)}),

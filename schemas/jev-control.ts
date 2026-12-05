@@ -10,3 +10,17 @@ export const jevReviewSettings = z.strictObject({
 export const jevTradingConfig = jevReviewSettings.extend({
   executionMode:z.enum(["paper","live"]).default("paper"),
 }).refine(config=>config.maxCostPerRequestUsd<=config.dailyBudgetUsd,"request_cost_exceeds_daily_budget");
+
+
+export const jevRevisionConfig = z.union([
+  jevTradingConfig,
+  z.strictObject({paperReview:jevReviewSettings.nullable()}),
+  z.strictObject({shadowEnabled:z.boolean()}),
+  z.null(),
+]);
+
+export function jevRevisionScope(config: z.infer<typeof jevRevisionConfig>) {
+  if (config && "paperReview" in config) return "paper";
+  if (config && "shadowEnabled" in config) return "shadow";
+  return "trading";
+}

@@ -1,5 +1,6 @@
 import { commandSchema } from "./control/commands.js";
-import { jevTradingConfig } from "../schemas/jev-control.js";
+import type { PaperEntryReview } from "./decisions/paper-entry.js";
+import { jevReviewSettings, jevTradingConfig, jevRevisionScope } from "../schemas/jev-control.js";
 import { configuredDelegates } from "./control/delegates.js";
 import { executionProfiles, loadExecutionProfile, publicProfile, selectedExecution, effectiveLimits } from "./wallet/profiles.js";
 import { configuredOwnerGrant } from "./control/owner-grant.js";
@@ -110,7 +111,6 @@ async function main(): Promise<void> {
   log("info", "worker.starting");
   const env = config.parse(process.env);
   const mode = z.enum(["paper","live"]).default("paper").parse(process.env.EXECUTION_MODE);
-  if (mode === "live" && process.env.JEV_PAPER_ENTRY) throw new Error("JEV_PAPER_ENTRY_REQUIRES_PAPER_MODE");
   if (mode === "live" && env.AUDIT_PATH === "data/audit.jsonl") throw new Error("LIVE_AUDIT_PATH_REQUIRED");
   if (mode === "paper") { while (await run(env,mode)) { /* Apply worker configuration revision. */ } return; }
   await mkdir(dirname(env.AUDIT_PATH), { recursive:true,mode:0o700 });
@@ -131,25 +131,33 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boole
 
   const journal = await readJournal(env.AUDIT_PATH);
   const audit = fileAudit(env.AUDIT_PATH);
-  const jevRevision = journal.findLast(event=>{
-    if (event.stage!=="control" || event.status!=="ok") return false;
-    const {action} = commandSchema.parse(event.detail);
-    return action.type==="owner" && action.command.name==="configure_jev";
+  const appliedJev = journal.flatMap(event=>{
+    if (event.stage!=="control" || event.status!=="ok") return [];
+    const {id,action} = commandSchema.parse(event.detail);
+    return action.type==="owner" && action.command.name==="configure_jev"
+      ? [{id,config:action.command.input.config}] : [];
   });
-  const jevAction = jevRevision ? commandSchema.parse(jevRevision.detail).action : undefined;
-  const effectiveJev = jevAction?.type==="owner" && jevAction.command.name==="configure_jev"
-    ? jevAction.command.input.config : process.env.JEV_TRADING ? jevTradingConfig.parse(JSON.parse(process.env.JEV_TRADING)) : null;
-  let jevAvailable = true;
-  const trading = await configuredJevTrading({...process.env,JEV_TRADING:effectiveJev ? JSON.stringify(effectiveJev) : undefined},
-    mode,env.AUDIT_PATH,audit).catch(error=>{
-    jevAvailable = false;
+  const tradingRevision = appliedJev.findLast(row=>jevRevisionScope(row.config)==="trading");
+  const paperRevision = appliedJev.findLast(row=>jevRevisionScope(row.config)==="paper");
+  const shadowRevision = appliedJev.findLast(row=>jevRevisionScope(row.config)==="shadow");
+  const effectiveJev = tradingRevision ? jevTradingConfig.nullable().parse(tradingRevision.config) :
+    process.env.JEV_TRADING ? jevTradingConfig.parse(JSON.parse(process.env.JEV_TRADING)) : null;
+  const paperConfig = paperRevision?.config;
+  const effectivePaper = paperConfig && "paperReview" in paperConfig ? paperConfig.paperReview :
+    process.env.JEV_PAPER_ENTRY ? jevReviewSettings.parse(JSON.parse(process.env.JEV_PAPER_ENTRY)) : null;
+  const shadowConfig = shadowRevision?.config;
+  const effectiveShadow = !shadowConfig || !("shadowEnabled" in shadowConfig) || shadowConfig.shadowEnabled
+    ? process.env.DECISION_SHADOW : undefined;
+  const jevEnv = {...process.env,JEV_TRADING:effectiveJev ? JSON.stringify(effectiveJev) : undefined,
+    JEV_PAPER_ENTRY:effectivePaper ? JSON.stringify(effectivePaper) : undefined,DECISION_SHADOW:effectiveShadow};
+  const jevErrors = new Set<string>();
+  const trading = await configuredJevTrading(jevEnv,mode,env.AUDIT_PATH,audit).catch(error=>{
+    jevErrors.add("trading");
     log("warn","worker.jev_configuration_unavailable",{failure_kind:failureKind(error)});
     return undefined;
   });
-  await audit({stage:"worker_jev_configuration",status:jevAvailable?"ok":"failed",gaps:jevAvailable?[]:["jev_configuration_unavailable"],
-    detail:{request_id:jevRevision ? commandSchema.parse(jevRevision.detail).id : null,
-      trading:effectiveJev,active:!!trading,paper_review:!!process.env.JEV_PAPER_ENTRY,shadow:!!process.env.DECISION_SHADOW}});
-  const review=await configuredJevPaperEntry(process.env,mode,env.AUDIT_PATH,audit).catch(error=>{
+  const review = await configuredJevPaperEntry(jevEnv,mode,env.AUDIT_PATH,audit).catch(error=>{
+    jevErrors.add("paper");
     log("warn","worker.jev_paper_configuration_unavailable",{failure_kind:failureKind(error)});
     return undefined;
   });
@@ -245,14 +253,27 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boole
     await audit({stage:"model_provider",status:detail.ok?"ok":"failed",gaps:[],detail});
   });
   const runtime=new ModeRuntime(plane,providerAgent(router,()=>settings,abort.signal),new StrategyEvidence(process.env.STRATEGY_EVIDENCE_PATH || undefined));
-  const shadow=mode==="paper" ? await configuredShadow(process.env,env.AUDIT_PATH,abort.signal) : undefined;
+  const shadow=mode==="paper" ? await configuredShadow(jevEnv,env.AUDIT_PATH,abort.signal).catch(error=>{
+    jevErrors.add("shadow");
+    log("warn","worker.jev_shadow_configuration_unavailable",{failure_kind:failureKind(error)});
+    return undefined;
+  }) : undefined;
+  for (const revision of [...(tradingRevision || paperRevision || shadowRevision ? [] : [{id:null,config:null}]),
+    ...[tradingRevision,paperRevision,shadowRevision].filter(row=>row!==undefined)]) {
+    const failed = revision.id ? jevErrors.has(jevRevisionScope(revision.config)) : jevErrors.size>0;
+    await audit({stage:"worker_jev_configuration",status:failed?"failed":"ok",
+      gaps:failed?["jev_configuration_unavailable"]:[],
+      detail:{request_id:revision.id,trading:effectiveJev,active:!!trading,paper_review:effectivePaper,
+        paper_review_active:!!review,shadow:!!effectiveShadow,shadow_active:!!shadow,unavailable:[...jevErrors]}});
+  }
   const momentumPositions=new MomentumPositions(journal,new StrategyEvidence(process.env.STRATEGY_EVIDENCE_PATH || undefined));
   const readRiskSnapshot=()=>riskSnapshot(env.RISK_CONFIG_PATH,env.REQUIRE_RISK_CONFIG==="true",env.MAX_RISK_CONFIG_AGE_SEC*1000);
   const pipeline = {
     call: runtime.call, mode:runtime, audit, live, deployment, paperCosts, entryDecision, executionMode:mode, momentumPositions,
     jevBuy:trading?.buy ?? (effectiveJev ? async()=>undefined : undefined),
-    paperEntryReview:review ? (entry:Parameters<typeof review>[0],signal?:AbortSignal)=>
-      runtime.usesTypedDecisions() ? review(entry,signal) : Promise.resolve(undefined) : undefined,
+    paperEntryReview:effectivePaper ? ((entry,signal)=>
+      runtime.usesTypedDecisions() ? review?.(entry,signal) ?? Promise.resolve(undefined) :
+        Promise.resolve(undefined)) as PaperEntryReview : undefined,
     shadowCandidate:shadow ? (snapshot: Parameters<typeof shadow.observe>[0],outcome: Parameters<typeof shadow.observe>[1]) => {
       if (!runtime.usesTypedDecisions()) return;
       if (shadow.scope==="early_momentum") {
@@ -276,7 +297,14 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boole
   const runOwner = ownerWorker({pipeline, cache, marks:options.marks, controls, auditPath:env.AUDIT_PATH, signal:abort.signal,
     validateJev: async settings => {
       if (!settings) return null;
-      if (settings.executionMode!==mode || process.env.JEV_PAPER_ENTRY) return "jev_execution_profile_conflict";
+      if ("shadowEnabled" in settings) {
+        if (settings.shadowEnabled && (mode!=="paper" || !process.env.DECISION_SHADOW)) return "jev_shadow_profile_unprovisioned";
+        return null;
+      }
+      if ("paperReview" in settings) {
+        if (!settings.paperReview) return null;
+        if (mode!=="paper" || effectiveJev) return "jev_execution_profile_conflict";
+      } else if (settings.executionMode!==mode || effectivePaper) return "jev_execution_profile_conflict";
       return await secretText(process.env,"AI_GATEWAY_API_KEY").catch(()=>undefined) ? null : "jev_credential_unprovisioned";
     },
     validateProfile: async change => {

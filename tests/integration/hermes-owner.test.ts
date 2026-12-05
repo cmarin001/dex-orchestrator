@@ -488,6 +488,36 @@ test("MCP profile revision reloads the live worker in place with bounded limits 
   }
 });
 
+test("paper worker reloads Jev paper review policy without credentials in control responses", async t=>{
+  const f = await fixture(t,base);
+  const offline = join(f.dir,"offline-paper.mjs");
+  await writeFile(offline,'globalThis.fetch = async () => new Response("offline fixture",{status:503});');
+  const worker = spawn(process.execPath,["--import","tsx","--import",offline,"src/index.ts"],{
+    stdio:"ignore",env:{PATH:process.env.PATH,HOME:f.dir,EXECUTION_MODE:"paper",WATCHLIST:JSON.stringify([base]),LOOP_INTERVAL_MS:"25",
+      AUDIT_PATH:f.paths.auditPath,RISK_CONFIG_PATH:f.paths.riskPath,CONTROL_INBOX_PATH:f.paths.inboxPath,
+      HERMES_OWNER_GRANT_FILE:f.grantPath,HERMES_OWNER_ENVIRONMENT:f.binding.environment,AI_GATEWAY_API_KEY:"offline-paper-credential"},
+  });
+  const stopped = once(worker,"exit");
+  try {
+    const paperReview = {responseModels:["fixture-jev"],approvalThreshold:.75,timeoutMs:100,dailyBudgetUsd:4,maxCostPerRequestUsd:.2};
+    await f.call("configure_jev",{request_id:"paper-review",config:{paperReview}});
+    let outcome:Record<string,unknown> = {};
+    for(let tries=0;tries<120;tries++) {
+      outcome = await f.call("get_execution_status",{request_id:"paper-review"});
+      if (["applied","rejected"].includes(String(outcome.state)) || worker.exitCode!==null) break;
+      await sleep(35);
+    }
+    assert.equal(outcome.state,"applied",JSON.stringify(outcome));
+    const status = (await f.call("get_jev_status")).configuration as Record<string,unknown>;
+    assert.deepEqual(status.paper_review,paperReview);
+    assert.equal(status.paper_review_active,true);
+    assert.ok(!JSON.stringify(status).includes("offline-paper-credential"));
+  } finally {
+    if (worker.exitCode===null) worker.kill("SIGTERM");
+    await stopped;
+  }
+});
+
 test("revocation while the signer prepares or signs an MCP intent prevents broadcast", async t => {
   for (const phase of ["prepare","sign"]) await t.test(phase, async t => {
     const f = await fixture(t,solana);

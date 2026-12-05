@@ -86,7 +86,7 @@ export function controlOperations(control:ControlService, actor:string, owner:bo
   }
   if (owner) {
     const descriptions: Record<OwnerCommandName, string> = {
-      configure_jev: "Apply a Jev trading policy with a controlled worker restart, or disable it with null.",
+      configure_jev: "Revise Jev trading or paper review policy, or toggle a provisioned shadow profile. Changes apply after worker reload.",
       manage_lifecycle: "Apply or reverse a delegated engine stop after the worker checks its safety state.",
       apply_execution_profile: "Apply an owner-provisioned profile and limits revision with a controlled worker restart.",
       partial_exit: "Close a fraction of a tracked Solana position in integer basis points.",
