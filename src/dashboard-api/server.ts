@@ -1,3 +1,5 @@
+import { configuredDelegates } from "../control/delegates.js";
+import { configuredOwnerGrant } from "../control/owner-grant.js";
 import { serve } from "@hono/node-server";
 import { log } from "../logging/operational.js";
 import { createDashboardApi } from "./routes.js";
@@ -17,8 +19,14 @@ const jwt = mode === "legacy" ? undefined : dashboardJwt({
   maxMfaAge: Number(env.DASHBOARD_MFA_MAX_AGE_SEC ?? 300),
 });
 log("info", "dashboard.auth_configured", { reason: mode });
+const ownerToken = await secretText(env,"ENGINE_OWNER_TOKEN");
+if (ownerToken && (!/^[!-~]{32,256}$/.test(ownerToken) || ownerToken===token)) throw new Error("Dedicated ENGINE_OWNER_TOKEN required");
+const delegates = configuredDelegates(env);
+const legacyGrant = configuredOwnerGrant(env);
 const api = createDashboardApi({
   token, jwt,
+  ownerGrant:{permits:grant=>legacyGrant?.permits(grant)===true || delegates?.permits(grant)===true},
+  engineAccess:ownerToken ? {token:ownerToken,delegates} : undefined,
   auditPath: process.env.AUDIT_PATH ?? "data/audit.jsonl",
   riskPath: process.env.RISK_CONFIG_PATH ?? "data/risk-config.jsonl",
   inboxPath: process.env.CONTROL_INBOX_PATH,

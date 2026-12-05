@@ -1,3 +1,10 @@
+import { commandSchema } from "./control/commands.js";
+import type { PaperEntryReview } from "./decisions/paper-entry.js";
+import { jevReviewSettings, jevTradingConfig, jevRevisionScope } from "../schemas/jev-control.js";
+import { configuredDelegates } from "./control/delegates.js";
+import { executionProfiles, loadExecutionProfile, publicProfile, selectedExecution, effectiveLimits } from "./wallet/profiles.js";
+import { configuredOwnerGrant } from "./control/owner-grant.js";
+import { ownerWorker } from "./control/owner-worker.js";
 import { configuredReconFeedShadow } from "./market-data/recon-feed-shadow.js";
 import { JevExitRequests } from "./decisions/exit-requests.js";
 import { earlyMomentumId } from "../schemas/early-momentum.js";
@@ -82,6 +89,10 @@ function restoreTradingState(journal: readonly JournalEvent[], positions: Positi
     } else if (isClose(event.status) && position && close) {
       positions.close(position);
       equity.close(position, close.proceeds_cents, close.exit_at);
+      if (event.remaining_position) {
+        positions.record(event.remaining_position);
+        equity.mark(event.remaining_position,close.exit_price,close.exit_at);
+      }
     } else if (event.stage === "early_momentum_monitor" && identity) {
       const open=positions.get(identity);
       const mark=z.object({lastProceedsCents:z.number().int().nonnegative(),lastQuoteAt:z.number().int()}).parse(event.detail);
@@ -100,31 +111,63 @@ async function main(): Promise<void> {
   log("info", "worker.starting");
   const env = config.parse(process.env);
   const mode = z.enum(["paper","live"]).default("paper").parse(process.env.EXECUTION_MODE);
-  if (mode === "live" && process.env.JEV_PAPER_ENTRY) throw new Error("JEV_PAPER_ENTRY_REQUIRES_PAPER_MODE");
   if (mode === "live" && env.AUDIT_PATH === "data/audit.jsonl") throw new Error("LIVE_AUDIT_PATH_REQUIRED");
-  if (mode === "paper") return run(env, mode);
+  if (mode === "paper") { while (await run(env,mode)) { /* Apply worker configuration revision. */ } return; }
   await mkdir(dirname(env.AUDIT_PATH), { recursive:true,mode:0o700 });
   const path = env.AUDIT_PATH + ".worker.lock";
   const lease = await open(path,"wx",0o600).catch(() => { throw new Error("LIVE_WORKER_LOCKED"); });
   try {
     await lease.writeFile(String(process.pid));
-    await run(env,mode);
+    while (await run(env,mode)) { /* Keep the exclusive live journal lease across worker restart. */ }
   } finally {
     await lease.close();
     await unlink(path);
   }
 }
 
-async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void> {
+async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boolean> {
   if (mode==="live" && process.env.PAPER_COSTS) throw new Error("PAPER_COSTS_REQUIRES_PAPER_MODE");
   const paperCosts=process.env.PAPER_COSTS ? paperCostsSchema.parse(JSON.parse(process.env.PAPER_COSTS)) : undefined;
 
   const journal = await readJournal(env.AUDIT_PATH);
   const audit = fileAudit(env.AUDIT_PATH);
-  const trading=await configuredJevTrading(process.env,mode,env.AUDIT_PATH,audit);
-  const review=await configuredJevPaperEntry(process.env,mode,env.AUDIT_PATH,audit);
+  const appliedJev = journal.flatMap(event=>{
+    if (event.stage!=="control" || event.status!=="ok") return [];
+    const {id,action} = commandSchema.parse(event.detail);
+    return action.type==="owner" && action.command.name==="configure_jev"
+      ? [{id,config:action.command.input.config}] : [];
+  });
+  const tradingRevision = appliedJev.findLast(row=>jevRevisionScope(row.config)==="trading");
+  const paperRevision = appliedJev.findLast(row=>jevRevisionScope(row.config)==="paper");
+  const shadowRevision = appliedJev.findLast(row=>jevRevisionScope(row.config)==="shadow");
+  const effectiveJev = tradingRevision ? jevTradingConfig.nullable().parse(tradingRevision.config) :
+    process.env.JEV_TRADING ? jevTradingConfig.parse(JSON.parse(process.env.JEV_TRADING)) : null;
+  const paperConfig = paperRevision?.config;
+  const effectivePaper = paperConfig && "paperReview" in paperConfig ? paperConfig.paperReview :
+    process.env.JEV_PAPER_ENTRY ? jevReviewSettings.parse(JSON.parse(process.env.JEV_PAPER_ENTRY)) : null;
+  const shadowConfig = shadowRevision?.config;
+  const effectiveShadow = !shadowConfig || !("shadowEnabled" in shadowConfig) || shadowConfig.shadowEnabled
+    ? process.env.DECISION_SHADOW : undefined;
+  const jevEnv = {...process.env,JEV_TRADING:effectiveJev ? JSON.stringify(effectiveJev) : undefined,
+    JEV_PAPER_ENTRY:effectivePaper ? JSON.stringify(effectivePaper) : undefined,DECISION_SHADOW:effectiveShadow};
+  const jevErrors = new Set<string>();
+  const trading = await configuredJevTrading(jevEnv,mode,env.AUDIT_PATH,audit).catch(error=>{
+    jevErrors.add("trading");
+    log("warn","worker.jev_configuration_unavailable",{failure_kind:failureKind(error)});
+    return undefined;
+  });
+  const review = await configuredJevPaperEntry(jevEnv,mode,env.AUDIT_PATH,audit).catch(error=>{
+    jevErrors.add("paper");
+    log("warn","worker.jev_paper_configuration_unavailable",{failure_kind:failureKind(error)});
+    return undefined;
+  });
   const entryDecision=mode==="paper" ? configuredEntryGate(process.env,audit) : undefined;
-  const wallet = mode === "live" ? await configuredWallet(process.env) : undefined;
+  const profiles = mode === "live" ? await executionProfiles(process.env) : {};
+  const selection = mode === "live" ? selectedExecution(journal) : undefined;
+  const selected = selection && Object.hasOwn(profiles,selection.profile_id) ? profiles[selection.profile_id] : undefined;
+  if (selection && !selected) throw new Error("SELECTED_EXECUTION_PROFILE_UNAVAILABLE");
+  const wallet = mode === "live" ? selected ? await loadExecutionProfile(selected,process.env,selection?.limits)
+    : await configuredWallet(process.env) : undefined;
   const address = await wallet?.adapter.address();
   const previousMode = journal.find(event => event.stage === "execution_mode");
   const execution = {mode,chain:wallet?.config.chain ?? null,address:address ?? null};
@@ -138,17 +181,33 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void>
   const budgetPath=process.env.BUDGET_PATH || join(dirname(env.AUDIT_PATH),"budget.jsonl");
   const budget=new Budget(budgetPath);
   const revisions=new ConfigJournals(dirname(env.AUDIT_PATH),budgetPath);
-  const plane=new ControlPlane(settings,registry,budget,audit,Date.now,wallet?.config.chain);
+  const legacyGrant = configuredOwnerGrant(process.env);
+  const delegates = configuredDelegates(process.env);
+  const ownerGrant = legacyGrant || delegates
+    ? {permits:(grant:import("./control/owner-grant.js").GrantBinding|undefined)=>
+      legacyGrant?.permits(grant) === true || delegates?.permits(grant) === true}
+    : undefined;
+  const plane=new ControlPlane(settings,registry,budget,audit,Date.now,wallet?.config.chain,grant=>ownerGrant?.permits(grant)===true);
   for (const event of journal) plane.replay(event);
   const cache = new ReconCache();
   const sessionId = randomUUID();
   const controls = new WorkerControls(new Inbox(env.CONTROL_INBOX_PATH ?? env.AUDIT_PATH + ".controls"),
-    env.RISK_CONFIG_PATH, cache, audit, mode === "live", plane, revisions, sessionId);
+    env.RISK_CONFIG_PATH, cache, audit, mode === "live", plane, revisions, sessionId, ownerGrant);
   for (const event of journal) controls.replay(event);
+  if (wallet) await audit({stage:"worker_profile_loaded",status:"ok",gaps:[],detail:{
+    selected:selection?.profile_id ?? null, request_id:selection?.request_id ?? null,
+    chain:wallet.config.chain, settlement_mint:wallet.stable ?? null,
+    signer_profile:selected?.signer_profile ?? wallet.config.mode, rpc_provider:selected?.rpc_provider ?? "deployment-configured",
+    quote_provider:wallet.stable ? wallet.config.chain==="solana" ? "jupiter" : "0x" : null,
+    configured_limits:selection?.limits ?? selected?.limits ?? effectiveLimits(wallet.config),
+    effective_limits:effectiveLimits(wallet.config),
+    available_profiles:Object.entries(profiles).map(([id,profile])=>publicProfile(id,profile)),
+  }});
   await audit({stage:"worker_session_started",status:"ok",gaps:[],detail:{session_id:sessionId}});
+  await controls.publishState();
   const enabled = () => controls.liveExecutionEnabled;
   const deployment = deploymentGate(env.AUDIT_PATH);
-  const signer = wallet && createSigner(wallet.adapter,wallet.config,audit,journal,undefined,intent => intent.reduce_only ? controls.liveExitEnabled : enabled(), () => controls.safety.state());
+  const signer = wallet && createSigner(wallet.adapter,wallet.config,audit,journal,undefined,intent => intent.reduce_only ? controls.liveExitEnabled : enabled(), () => controls.signerState);
   if (wallet?.native && signer) {
     const native = wallet.native;
     const intent = transactionIntentSchema.parse({run_id:native.run_id,chain:"bitcoin",token_in:native.address,
@@ -158,29 +217,30 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void>
     const receipt = enabled() && !controls.paused && !deployment.paused() ? await signer.signAndSend(intent, () => !deployment.paused()) : await signer.reconcile(intent);
     log("info","bitcoin.transfer_reconciled",{run_id:intent.run_id,outcome:receipt?.status ?? "not_submitted"});
     if (receipt?.status !== "confirmed") process.exitCode = 1;
-    return;
+    return false;
   }
   const discovery = env.ENABLE_DISCOVERY === "true" ? scopeSchema.parse(
     JSON.parse(await readFile(new URL("../config/default.json", import.meta.url), "utf8")).discovery_scope,
   ) : undefined;
   const targets = z.array(targetSchema).parse(JSON.parse(env.WATCHLIST) as unknown)
     .map(({ chain, token, pair }) => ({ chain, token: normalizeAddress(chain, token), pair: normalizeAddress(chain, pair) }));
-  if (!targets.length && !discovery) throw new Error("Configure a watchlist or enable discovery");
+  if (!controls.watched(targets).length && !targets.length && !discovery) throw new Error("Configure a watchlist or enable discovery");
   const uniqueTargets = [...new Map(targets.map((target) => [targetKey(target), target])).values()];
   const equity = new Equity(env.INITIAL_EQUITY_CENTS);
 
   restoreTradingState(journal, positions, equity, cache);
   await audit({stage:"worker_replay",status:"ok",gaps:[],detail:{position_keys:positions.list().map(tradeKey).sort()}});
   const live = wallet && wallet.stable && signer
-    ? createLiveExecution({...wallet, signer, audit, journal, positions, equity, enabled,entryAllowed: () => !deployment.paused(),exitAllowed: () => controls.liveExitEnabled,onClose:(chain,pnl)=>plane.noteClose(chain,pnl)}) : undefined;
+    ? createLiveExecution({...wallet, signer, audit, journal, positions, equity, enabled,entryAllowed: () => !deployment.paused(),exitAllowed: () => controls.liveExitEnabled,ownerAllowed: request=>controls.ownerExitAllowed(request),onClose:(chain,pnl)=>plane.noteClose(chain,pnl)}) : undefined;
   const abort = new AbortController();
-  for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    process.once(signal, () => { log("info", "worker.shutdown_requested", { reason: signal }); abort.abort(); });
-  }
+  let shuttingDown = false;
+  const shutdown = () => { shuttingDown = true; abort.abort(); };
+  process.once("SIGINT",shutdown);
+  process.once("SIGTERM",shutdown);
   log("info", "worker.started", { count: uniqueTargets.length });
   await audit({stage:"worker_lifecycle",status:"ok",gaps:[],detail:"running"});
   const options = {
-    targets: uniqueTargets, discovery, marks:dexScreenerMarks,
+    targets: uniqueTargets, watched: () => controls.watched(uniqueTargets), discovery, marks:dexScreenerMarks,
     reconFeedShadow: configuredReconFeedShadow(mode, process.env), intervalMs: env.LOOP_INTERVAL_MS,
     breakerFailures: env.BREAKER_FAILURES, breakerCooldownMs: env.BREAKER_COOLDOWN_MS,
     goPlusAccessToken: await secretText(process.env,"GOPLUS_ACCESS_TOKEN"),
@@ -193,14 +253,27 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void>
     await audit({stage:"model_provider",status:detail.ok?"ok":"failed",gaps:[],detail});
   });
   const runtime=new ModeRuntime(plane,providerAgent(router,()=>settings,abort.signal),new StrategyEvidence(process.env.STRATEGY_EVIDENCE_PATH || undefined));
-  const shadow=mode==="paper" ? await configuredShadow(process.env,env.AUDIT_PATH,abort.signal) : undefined;
+  const shadow=mode==="paper" ? await configuredShadow(jevEnv,env.AUDIT_PATH,abort.signal).catch(error=>{
+    jevErrors.add("shadow");
+    log("warn","worker.jev_shadow_configuration_unavailable",{failure_kind:failureKind(error)});
+    return undefined;
+  }) : undefined;
+  for (const revision of [...(tradingRevision || paperRevision || shadowRevision ? [] : [{id:null,config:null}]),
+    ...[tradingRevision,paperRevision,shadowRevision].filter(row=>row!==undefined)]) {
+    const failed = revision.id ? jevErrors.has(jevRevisionScope(revision.config)) : jevErrors.size>0;
+    await audit({stage:"worker_jev_configuration",status:failed?"failed":"ok",
+      gaps:failed?["jev_configuration_unavailable"]:[],
+      detail:{request_id:revision.id,trading:effectiveJev,active:!!trading,paper_review:effectivePaper,
+        paper_review_active:!!review,shadow:!!effectiveShadow,shadow_active:!!shadow,unavailable:[...jevErrors]}});
+  }
   const momentumPositions=new MomentumPositions(journal,new StrategyEvidence(process.env.STRATEGY_EVIDENCE_PATH || undefined));
   const readRiskSnapshot=()=>riskSnapshot(env.RISK_CONFIG_PATH,env.REQUIRE_RISK_CONFIG==="true",env.MAX_RISK_CONFIG_AGE_SEC*1000);
   const pipeline = {
     call: runtime.call, mode:runtime, audit, live, deployment, paperCosts, entryDecision, executionMode:mode, momentumPositions,
-    jevBuy:trading?.buy,
-    paperEntryReview:review ? (entry:Parameters<typeof review>[0],signal?:AbortSignal)=>
-      runtime.usesTypedDecisions() ? review(entry,signal) : Promise.resolve(undefined) : undefined,
+    jevBuy:trading?.buy ?? (effectiveJev ? async()=>undefined : undefined),
+    paperEntryReview:effectivePaper ? ((entry,signal)=>
+      runtime.usesTypedDecisions() ? review?.(entry,signal) ?? Promise.resolve(undefined) :
+        Promise.resolve(undefined)) as PaperEntryReview : undefined,
     shadowCandidate:shadow ? (snapshot: Parameters<typeof shadow.observe>[0],outcome: Parameters<typeof shadow.observe>[1]) => {
       if (!runtime.usesTypedDecisions()) return;
       if (shadow.scope==="early_momentum") {
@@ -219,14 +292,41 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<void>
   };
   const sellRequests=trading ? new JevExitRequests(trading.sell,
     ()=>runtime.allowsJevTrading() && !deployment.paused() && (!live || live.enabled())) : undefined;
-  const watcher = watchPositions(positions, equity, audit, abort.signal, pipeline.call, env.MARK_REFRESH_MS, controls.exits, live, async () => (await pipeline.riskConfig()).max_slippage_bps, runtime, () => controls.safety.flattenRequested(), () => controls.exitsPaused,options.marks,momentumPositions,sellRequests).finally(() => abort.abort());
+  const watcher = watchPositions(positions, equity, audit, abort.signal, pipeline.call, env.MARK_REFRESH_MS, controls.exits, live, async () => (await pipeline.riskConfig()).max_slippage_bps, runtime, () => controls.safety.flattenRequested(), () => controls.exitsPaused,options.marks,momentumPositions,sellRequests,controls.ownerExits, request=>controls.ownerExitAllowed(request), () => controls.delegatedFlatten()).finally(() => abort.abort());
   const refresh = refreshRecon(options, pipeline, cache, abort.signal).finally(() => abort.abort());
-  const loop = runLoop(options, pipeline, abort.signal, cache, controls).finally(() => abort.abort());
+  const runOwner = ownerWorker({pipeline, cache, marks:options.marks, controls, auditPath:env.AUDIT_PATH, signal:abort.signal,
+    validateJev: async settings => {
+      if (!settings) return null;
+      if ("shadowEnabled" in settings) {
+        if (settings.shadowEnabled && (mode!=="paper" || !process.env.DECISION_SHADOW)) return "jev_shadow_profile_unprovisioned";
+        return null;
+      }
+      if ("paperReview" in settings) {
+        if (!settings.paperReview) return null;
+        if (mode!=="paper" || effectiveJev) return "jev_execution_profile_conflict";
+      } else if (settings.executionMode!==mode || effectivePaper) return "jev_execution_profile_conflict";
+      return await secretText(process.env,"AI_GATEWAY_API_KEY").catch(()=>undefined) ? null : "jev_credential_unprovisioned";
+    },
+    validateProfile: async change => {
+      if (!wallet || wallet.config.chain !== "solana" || !Object.hasOwn(profiles,change.profile_id)) return "execution_profile_unavailable";
+      try {
+        const next = await loadExecutionProfile(profiles[change.profile_id]!,process.env,change.limits);
+        if (next.config.chain !== wallet.config.chain || await next.adapter.address() !== address ||
+            next.stable !== wallet.stable || next.stableDecimals !== wallet.stableDecimals || next.usdPerUnit !== wallet.usdPerUnit) {
+          return "execution_profile_requires_separate_worker_ledger";
+        }
+        return null;
+      } catch { return "execution_profile_invalid"; }
+    }});
+  const loop = runLoop(options, pipeline, abort.signal, cache, controls, runOwner).finally(() => abort.abort());
   const results = await Promise.allSettled([loop, refresh, watcher]);
+  process.off("SIGINT",shutdown);
+  process.off("SIGTERM",shutdown);
   await shadow?.settled();
   await audit({stage:"worker_lifecycle",status:"ok",gaps:[],detail:"stopped"});
   for (const result of results) if (result.status === "rejected") throw result.reason;
   log("info", "worker.stopped");
+  return controls.restartRequested && !shuttingDown;
 }
 
 await main().catch((error: unknown) => {

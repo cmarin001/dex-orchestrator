@@ -108,10 +108,10 @@ export class ModeRuntime {
       candles:extra?.candles?.filter(c=>c.at<=extra.fetched_at).sort((a,b)=>a.at-b.at),
       walletBuys:extra?.wallet_buys,sellSimulation:extra?.sell_simulation,performance:this.plane.performance(identity.chain)} satisfies StrategyContext;
   }
-  cap(identity:Handoff, equity:Equity, positions:Positions) {
+  cap(identity:Handoff, equity:Equity, positions:Positions, manual = false) {
     const committed=positions.list().filter(p=>p.chain===identity.chain).reduce((n,p)=>n+p.cost_cents,0);
     let pct=allocation(this.chain,identity.chain);
-    if (this.chain.mode==="ai-decided" || this.chain.mode==="strategy-scored") {
+    if (!manual && (this.chain.mode==="ai-decided" || this.chain.mode==="strategy-scored")) {
       const total=[...this.chainScore.values()].reduce((a,b)=>a+b,0);
       pct=total ? Math.min(pct,(this.chainScore.get(identity.chain) ?? 0)/total) : 0;
     }
@@ -148,12 +148,17 @@ export class ModeRuntime {
     if (this.momentumDecisions.size>3000) this.momentumDecisions.delete(this.momentumDecisions.keys().next().value!);
   }
 
-  async approve(snapshot:Merged, audit?:Audit, asOf=Date.now()) {
+  entryInScope(snapshot:Merged) {
     const {identity,feed_entry:feed,checks_raw:checks}=snapshot;
-    if (this.active==="pause" || !feed || !memecoinEligible(this.chain,identity.chain,{
+    return !!feed && memecoinEligible(this.chain,identity.chain,{
       ageSec:feed.age_sec,liquidityUsd:feed.liquidity_usd,holders:checks.holder_count,top10Pct:checks.holder_top10_pct,
       launchpad:this.evidence.get(targetKey(identity),Date.now())?.launchpad,
-    })) return null;
+    });
+  }
+
+  async approve(snapshot:Merged, audit?:Audit, asOf=Date.now()) {
+    const {identity}=snapshot;
+    if (this.active==="pause" || !this.entryInScope(snapshot)) return null;
     if (this.active==="ai") return {buy:true,sizeFactor:1, signal:null};
     const ctx=this.context(identity,false,asOf);
     if (!ctx) return null;

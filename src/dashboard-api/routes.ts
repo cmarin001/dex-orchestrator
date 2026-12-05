@@ -1,6 +1,6 @@
-import { isFill, isClose } from "../logging/types.js";
-import { tradeKey } from "../../schemas/common.js";
-import { equityCurveSchema } from "../../schemas/equity-curve.js";
+import { engineControlRoutes } from "./control.js";
+import type { EngineAccess } from "../control/principal.js";
+import type { OwnerGrant } from "../control/owner-grant.js";
 import { Hono } from "hono";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { cors } from "hono/cors";
@@ -11,12 +11,11 @@ import { riskConfigSchema } from "../../schemas/risk-config.js";
 import { elapsed, failureKind, log, logHttp, startTimer } from "../logging/operational.js";
 import { liveViews } from "../live/publisher.js";
 import { AmbiguousRun, entityRoutes, tradeQuery } from "../control/entity-reads.js";
-import { projectTradeHistory } from "../logging/projections/trade-history.js";
 import { readJournal } from "../logging/logger.js";
 import type { JournalEvent } from "../logging/types.js";
-import { createControl, controlInputs } from "../control/service.js";
+import { createControl, controlInputs, journalQuery } from "../control/service.js";
 import { ControlConflict, receiptInput } from "../control/commands.js";
-import { changes, InvalidProviderOrder, reads, type Change } from "../control/phase3.js";
+import { changes, InvalidProviderOrder, reads, phase3Writes } from "../control/phase3.js";
 import { dashboardAccess, type DashboardAuthEnv } from "./auth.js";
 import { dashboardJwt, sensitiveScope } from "./jwt.js";
 import { walletOverview } from "./wallets.js";
@@ -35,7 +34,7 @@ const apiPaths = new Set([...["health","status","positions","equity","audit","ca
   ...Object.keys(controlInputs).map(name => "controls/" + name)].map(name => "/api/v1/" + name));
 
 
-export function createDashboardApi(options: { token?: string; jwt?: ReturnType<typeof dashboardJwt>; auditPath: string; riskPath: string;
+export function createDashboardApi(options: { ownerGrant?: Pick<OwnerGrant,"permits">; engineAccess?:EngineAccess; token?: string; jwt?: ReturnType<typeof dashboardJwt>; auditPath: string; riskPath: string;
   initialCents: number; deployHealth?: { version: string; intervalMs: number }; actor?: string; origin?: string; events?: () => Promise<JournalEvent[]>; inboxPath?: string; apiLogPath?: string }) {
   const app = new Hono<DashboardAuthEnv>();
   const requireElevated = (c: Context<DashboardAuthEnv>) => {
@@ -82,6 +81,7 @@ export function createDashboardApi(options: { token?: string; jwt?: ReturnType<t
     await control.health();
     return c.json({ status: "ok" });
   });
+  if (options.engineAccess) app.route("/api/v1/control",engineControlRoutes(control,options.engineAccess));
   app.use("*", dashboardAccess(options));
   app.use("*", bodyLimit({ maxSize: 16_384, onError: c => c.json({error:"request_too_large"},413) }));
   app.onError((error, c) => { log("error", "dashboard.handler_failed", { failure_kind: failureKind(error) }); return c.json({ error: "dashboard_data_unavailable" }, 503); });
@@ -112,11 +112,9 @@ export function createDashboardApi(options: { token?: string; jwt?: ReturnType<t
   app.get("/health", c => c.json({ status: "ok", mode: "paper" }));
   app.get("/journal", async c => {
     const query = tradeQuery.safeParse(c.req.query());
-    if (!query.success) return c.json({ error: "invalid_filters" }, 400);
-    const { run_id, from, to, limit } = query.data;
-    const items = (await events()).filter(e => (!run_id || e.identity?.run_id === run_id) &&
-      (!from || e.at.slice(0, 10) >= from) && (!to || e.at.slice(0, 10) <= to));
-    return c.json((run_id && !c.req.query("limit") ? items : items.slice(-limit)).reverse());
+    if (!query.success) return c.json({error:"invalid_filters"},400);
+    const limit = c.req.query("limit") ? query.data.limit : undefined;
+    return c.json((await control.journal(journalQuery.parse({...query.data,limit}))).items);
   });
   app.get("/live-view", async c => {
     const token = c.req.query("token");
@@ -143,19 +141,7 @@ export function createDashboardApi(options: { token?: string; jwt?: ReturnType<t
       await stream.writeSSE({ event: "unavailable", data: "dashboard_data_unavailable" });
     });
   });
-  app.get("/equity", async c => {
-    const journal = await events();
-    const realized = projectTradeHistory(journal).reduce((sum, row) => sum + Math.round(row.pnl_usd * 100), 0);
-    const open = new Map<string, number>();
-    for (const e of journal) {
-      if (isFill(e.status) && e.position) open.set(tradeKey(e.position), e.position.cost_cents);
-      if (isClose(e.status) && e.position) open.delete(tradeKey(e.position));
-    }
-    const last = journal.findLast(event => event.stage === "equity-curve" && event.status === "ok");
-    const published = equityCurveSchema.safeParse(last?.detail);
-    return c.json({ current_equity: published.success ? Math.round(published.data.equity_usd * 100) : null,
-      realized_cents: realized, open_positions: open.size, committed_cents: [...open.values()].reduce((a, b) => a + b, 0) });
-  });
+  app.get("/equity", async c => c.json(await control.equitySummary()));
   app.get("/trades", async c => {
     const query = tradeQuery.safeParse(c.req.query());
     if (!query.success) return c.json({ error: "invalid_filters" }, 400);
@@ -271,15 +257,7 @@ export function createDashboardApi(options: { token?: string; jwt?: ReturnType<t
       return item ? c.json(item) : c.json({error:"not_found"},404);
     });
   }
-  const writes:Array<[string,Change]>=[
-    ["/mode","set_mode"],["/chain","set_chain_routing"],["/controls/chain","set_chain_routing"],["/budget","set_budget"],
-    ["/controls/providers/order", "queue_controls_providers_order"],
-    ["/providers/:id/enable","enable_provider"],["/providers/:id/disable","disable_provider"],
-    ["/strategies/:id/enable","enable_strategy"],["/strategies/:id/disable","disable_strategy"],
-    ["/strategies/:id/params","update_strategy_params"],["/strategies/reload","reload_strategies"],
-    ["/controls/approve/:id","approve_signal"],["/controls/reject/:id","reject_signal"],
-  ];
-  for (const [path,action] of writes) {
+  for (const [path,action] of phase3Writes) {
     app.post("/api/v1"+path,async c=>{
       const text=await c.req.text();
       let raw:unknown;

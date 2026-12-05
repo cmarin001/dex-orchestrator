@@ -39,13 +39,14 @@ export function projectTradeDetails(events: readonly JournalEvent[]): TradeDetai
     const key = tradeKey(event.position);
     const entry = entries.get(key);
     if (!entry?.position) continue;
+    const row = tradeHistoryRow(event.position, entry, event.close, event.detail);
+    if (event.remaining_position && event.identity) row.run_id = event.identity.run_id;
     rows.push({
-      entry: entry.position,
+      entry: event.position,
       trigger: triggers.get(key) ?? null,
-      row: tradeHistoryRow(entry.position, entry, event.close, event.detail),
+      row,
     });
-    entries.delete(key);
-    triggers.delete(key);
+    if (!event.remaining_position) { entries.delete(key); triggers.delete(key); }
   }
   return rows.sort((a, b) => b.row.exit_at - a.row.exit_at || a.row.run_id.localeCompare(b.row.run_id));
 }
