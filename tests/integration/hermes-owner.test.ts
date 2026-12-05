@@ -884,3 +884,42 @@ async function browserWalkthrough(f:Awaited<ReturnType<typeof fixture>>,w:Awaite
     await Promise.all([draining,exited]);
   }
 }
+
+test("a configured EVM quote reaches the same durable receipt from owner REST and MCP",async t=>{
+  const f = await fixture(t,base);
+  const w = await f.worker();
+  w.pipeline.executionMode = "live";
+  const stable = "0x00000000000000000000000000000000000000ff";
+  const signer = createSigner({
+    chain:"base",address:async()=>stable,
+    quote:async input=>({...input, provider:"fixture-evm",amount_out:"300",min_amount_out:"290",retrieved_at:Date.now()}),
+    prepare:async()=>assert.fail("quote must not prepare a transaction"),
+    broadcast:async()=>assert.fail("quote must not broadcast"),
+    receipt:async()=>assert.fail("no transaction to reconcile"),
+  },caps,f.audit,w.journal,noWait);
+  w.pipeline.live = createLiveExecution({config:caps,signer,positions:w.positions,equity:w.pipeline.equity,
+    enabled:()=>false,audit:f.audit,journal:w.journal,stable,stableDecimals:6,usdPerUnit:1,
+    decimals:new Map([[base.token.toLowerCase(),6]])});
+  const ownerToken = "evm-quote-owner-fixture-no-secrets-12345";
+  const delegates = new DelegateRegistry(join(f.dir,"evm-delegates.json"),"fixture");
+  const rest = createDashboardApi({...f.paths,initialCents:100_000,token:"fixture-read",engineAccess:{token:ownerToken,delegates}});
+  const input = {side:"entry",target:base,size_cents:100};
+  const path = "/api/v1/control/operations/";
+  const send = async (operation:string, data:Record<string,unknown>)=>{
+    const result = await rest.request(path+operation,{method:"POST",headers:{
+      authorization:"Bearer "+ownerToken,"content-type":"application/json",
+    },body:JSON.stringify(data)});
+    assert.ok(result.ok,await result.clone().text());
+    return await result.json();
+  };
+  await f.call("request_quote",{...input,request_id:"mcp-evm"});
+  await send("request_quote",{...input,request_id:"rest-evm"});
+  await w.drain();
+  const a = await f.call("get_execution_status",{request_id:"mcp-evm"});
+  const b = await send("get_execution_status",{request_id:"rest-evm"});
+  assert.equal(a.state,"quoted");
+  assert.equal(b.state,"quoted");
+  const rows = (await readJournal(f.paths.auditPath)).filter(row=>row.stage==="owner_quote");
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(row=>JSON.stringify(row.detail).includes("fixture-evm")));
+});

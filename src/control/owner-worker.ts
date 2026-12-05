@@ -51,7 +51,9 @@ export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; ma
     }
     if (command.name === "set_watch_target" || command.name === "remove_watch_target") return null;
     const liveMode = pipeline.executionMode === "live";
-    if (liveMode && live?.chain !== "solana") return "owner_solana_spot_not_configured";
+    if (liveMode && command.name !== "request_quote" && live?.chain !== "solana") {
+      return "owner_solana_spot_not_configured";
+    }
     try {
       if (command.name === "submit_entry_swap") {
         if (!controls.acceptsLiveSession(worker_session_id)) return "owner_entry_session_mismatch";

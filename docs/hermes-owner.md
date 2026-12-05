@@ -29,7 +29,7 @@ Supply a unique, stable `request_id` for every owner request. Retry with the ori
 | Tool | Required input alongside `request_id` | Worker outcome |
 | --- | --- | --- |
 | `set_watch_target`, `remove_watch_target` | `target` with `chain`, `token` and `pair` | Applies to the watched set when drained and is restored from the journal. `get_watchlist` includes token rejections. |
-| `request_quote` | `side: entry`, `target` and integer `size_cents`; or `side: exit` and `run_id` | `quoted` with a paper indicative mark, a modeled paper liquidation quote for a managed position, or a provider quote from the configured Solana adapter. |
+| `request_quote` | `side: entry`, `target` and integer `size_cents`; or `side: exit` and `run_id` | `quoted` with a paper indicative mark, a modeled paper liquidation quote for a managed position, or a provider quote from the configured Solana or EVM adapter. Live owner swap initiation remains Solana-only. |
 | `submit_entry_swap` | Exact `target` and integer USD `size_cents` | Paper fill or configured live Solana entry. The exact requested size must fit current policy, including portfolio capacity, allocation, liquidity, risk and position limits. Invalid or unavailable evidence can reject it. |
 | `submit_exit_swap`, `close_position` | Open position `run_id` | Prioritizes a full close using the watcher and the applicable paper or live execution path. `awaiting_exit` may persist if fresh exit evidence or signing eligibility is unavailable. |
 | `reconcile_transactions` | No other fields | Checks outstanding live intents through the existing signer without broadcast and records `pending_before` and `pending_after`. |

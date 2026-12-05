@@ -5,7 +5,7 @@ import type { Strategy } from "../strategies/strategy.js";
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { walletChainSchema } from "../../schemas/transaction-intent.js";
-import { paperCostsSchema } from "../domain/paper-costs.js";
+import { paperCostsSchema } from "../../schemas/paper-costs.js";
 import { builtins } from "../strategies/builtins.js";
 import { walkForward } from "./walk-forward.js";
 

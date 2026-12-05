@@ -1,4 +1,4 @@
-import { paperCostsSchema } from "../domain/paper-costs.js";
+import { paperCostsSchema } from "../../schemas/paper-costs.js";
 import { exitPolicySchema } from "../../schemas/exit-policy.js";
 import { z } from "zod";
 import { positiveUnits } from "../../schemas/transaction-intent.js";

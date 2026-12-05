@@ -46,3 +46,29 @@ test("text streaming emits deltas and retains usage without treating partial tex
   const truncated=new OpenAICompatProvider("openai",config,"fixture",async()=>new Response(parts[0]));
   await assert.rejects(truncated.complete({...req,output:"text",onTextDelta:()=>{}}),/schema_mismatch/);
 });
+
+test("the worker's reasoning registry selects local or remote adapters by configuration", async()=>{
+  const { reasoningProviders } = await import("../../src/providers/composition.js");
+  const { Router } = await import("../../src/providers/router.js");
+  const { definitions: defaults } = await initialSettings({});
+  const local = {...defaults.openai!,baseUrl:"http://127.0.0.1:11434/v1",model:"fixture-local",apiKeyEnv:undefined};
+  const remote = {...defaults.openai!,baseUrl:"https://api.moonshot.ai/v1",model:"fixture-kimi",apiKeyEnv:"KIMI_API_KEY"};
+  const reservations: string[] = [];
+  const settings = await initialSettings({MODEL_PROVIDER_DEFINITIONS:JSON.stringify({local,remote}),
+    MODEL_PROVIDERS:"local,remote"});
+  const adapters = await reasoningProviders(settings,{KIMI_API_KEY:"fixture"},async (url,init)=>{
+    const target = new URL(String(url));
+    const body = JSON.parse(String(init?.body));
+    const model = target.hostname === "127.0.0.1" ? "fixture-local" : "fixture-kimi";
+    assert.equal(body.model,model);
+    assert.equal(new Headers(init?.headers).has("authorization"),model === "fixture-kimi");
+    return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify({model})}}]});
+  });
+  const router = new Router(adapters,{reserve:async provider=>{reservations.push(provider);return async()=>{};}});
+  for (const id of ["local","remote"]) {
+    const result = await router.run({...settings.policy,order:[id]},settings.budget,settings.providers,settings.tiers,
+      req.stage,ask=>ask(req));
+    assert.deepEqual(JSON.parse(result.content!),{model:id === "local" ? "fixture-local" : "fixture-kimi"});
+  }
+  assert.deepEqual(reservations,["local","remote"]);
+});

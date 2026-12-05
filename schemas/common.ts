@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const chainSchema = z.enum(["ethereum", "bsc", "base", "solana", "polygon", "arbitrum", "optimism"]);
+import { marketNetworks } from "../src/domain/networks.js";
+
+export const chainSchema = z.enum(marketNetworks);
 export type Chain = z.infer<typeof chainSchema>;
 
 export const addressMatches = (chain: Chain, value: string): boolean =>

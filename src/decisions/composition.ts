@@ -3,7 +3,7 @@ import { z } from "zod";
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { secretText } from "../config/secrets.js";
-import { paperCostsSchema } from "../domain/paper-costs.js";
+import { paperCostsSchema } from "../../schemas/paper-costs.js";
 import { fileAudit } from "../logging/logger.js";
 import { Budget } from "../providers/budget.js";
 import { budgetSchema } from "../../schemas/budget.js";

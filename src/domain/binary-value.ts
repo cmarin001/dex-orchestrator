@@ -1,27 +1,26 @@
-import { z } from "zod";
-
 const million = 1_000_000n;
-const probability = z.bigint().min(0n).max(million);
-const amount = z.bigint().nonnegative();
-const purchase = z.strictObject({
-  // Total collateral micros for the requested quantity, including embedded costs.
-  allInAcquisition: amount,
-  additionalCosts: amount,
-  favorablePayout: amount,
-  unfavorablePayout: amount,
-  adversePayout: amount,
-  favorableProbabilityLower: probability,
-  favorableProbabilityUpper: probability,
-  adverseProbabilityUpper: probability,
-  minimumNet: amount,
-});
+
+type BinaryPurchase = {
+  allInAcquisition: bigint;
+  additionalCosts: bigint;
+  favorablePayout: bigint;
+  unfavorablePayout: bigint;
+  adversePayout: bigint;
+  favorableProbabilityLower: bigint;
+  favorableProbabilityUpper: bigint;
+  adverseProbabilityUpper: bigint;
+  minimumNet: bigint;
+};
 
 /** Favorable probability is conditional on normal resolution. Amounts use one currency. */
-export function evaluateBinaryPurchase(input: z.input<typeof purchase>) {
-  const terms = purchase.parse(input);
+export function evaluateBinaryPurchase(input: BinaryPurchase) {
   const { favorablePayout, unfavorablePayout, adversePayout, favorableProbabilityLower,
-    favorableProbabilityUpper, adverseProbabilityUpper, allInAcquisition, additionalCosts, minimumNet } = terms;
-  if (favorableProbabilityLower > favorableProbabilityUpper || adversePayout > unfavorablePayout ||
+    favorableProbabilityUpper, adverseProbabilityUpper, allInAcquisition, additionalCosts, minimumNet } = input;
+  const amounts = [allInAcquisition, additionalCosts, favorablePayout, unfavorablePayout, adversePayout, minimumNet];
+  const probabilities = [favorableProbabilityLower, favorableProbabilityUpper, adverseProbabilityUpper];
+  if (amounts.some(value => typeof value !== "bigint" || value < 0n)) throw new RangeError("Invalid amount");
+  if (probabilities.some(value => typeof value !== "bigint" || value < 0n || value > million) ||
+      favorableProbabilityLower > favorableProbabilityUpper || adversePayout > unfavorablePayout ||
       unfavorablePayout > favorablePayout) throw new RangeError("Invalid probability bounds or payout ordering");
   const costs = allInAcquisition + additionalCosts;
   const normalLower = favorableProbabilityLower * favorablePayout + (million - favorableProbabilityLower) * unfavorablePayout;

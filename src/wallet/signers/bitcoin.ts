@@ -2,7 +2,7 @@ import { Address, NETWORK, OutScript, TEST_NETWORK, Transaction } from "@scure/b
 import { z } from "zod";
 import type { WalletConfig } from "../../../schemas/wallet-config.js";
 import type { bitcoinKey } from "../key-source.js";
-import type { ChainAdapter } from "../signer.js";
+import type { ChainAdapter } from "../../execution/chain-adapter.js";
 
 const utxos = z.array(z.object({txid:z.string().regex(/^[0-9a-f]{64}$/),vout:z.number().int().nonnegative(),
   amount:z.number().positive(),scriptPubKey:z.string(),safe:z.literal(true)}));
@@ -13,7 +13,12 @@ const pendingTransaction = z.object({
   vin:z.array(z.object({txid,vout:z.number().int().nonnegative(),sequence:z.number().int().min(0).max(0xffffffff)})).min(1),
   vout:z.array(z.object({value:z.number().positive(),scriptPubKey:z.object({hex:z.string()})})).min(1).max(2),
 });
-const sats = (btc: number) => BigInt(Math.round(btc * 100_000_000));
+function sats(btc: number) {
+  const value = Math.round(btc * 100_000_000);
+  if (!Number.isSafeInteger(value) || value < 0 || value > 2_100_000_000_000_000 ||
+      value / 100_000_000 !== btc) throw new Error("BITCOIN_AMOUNT_INVALID");
+  return BigInt(value);
+}
 
 export function bitcoinAdapter(config: WalletConfig, key: Awaited<ReturnType<typeof bitcoinKey>>,
   testnet: boolean, request = fetch): ChainAdapter {
@@ -120,11 +125,12 @@ export function bitcoinAdapter(config: WalletConfig, key: Awaited<ReturnType<typ
     broadcast:async bytes=>z.string().parse(await rpc("sendrawtransaction",[Buffer.from(bytes).toString("hex")])),
     async receipt(intent,{id}) {
       const pending = {chain:"bitcoin",tx_hash:id,status:"pending"} as const;
-      const tx = z.object({confirmations:z.number().int().default(0),vout:z.array(z.object({
-        value:z.number(),scriptPubKey:z.object({address:z.string().optional()})}))}).safeParse(
+      const tx = z.object({txid,confirmations:z.number().int().default(0),vout:z.array(z.object({
+        value:z.number().nonnegative(),scriptPubKey:z.object({hex:z.string()})}))}).safeParse(
         await rpc("getrawtransaction",[id,true]).catch(()=>null));
-      if (!tx.success || tx.data.confirmations < (config.confirmations ?? 2)) return pending;
-      const sent=tx.data.vout.filter(v=>v.scriptPubKey.address===intent.token_out).reduce((sum,v)=>sum+sats(v.value),0n);
+      if (!tx.success || tx.data.txid !== id || tx.data.confirmations < (config.confirmations ?? 2)) return pending;
+      const recipient = Buffer.from(OutScript.encode(Address(network).decode(intent.token_out))).toString("hex");
+      const sent = tx.data.vout.filter(out=>out.scriptPubKey.hex === recipient).reduce((sum,out)=>sum+sats(out.value),0n);
       if (sent!==BigInt(intent.amount_in)) return {...pending,status:"failed"};
       return {...pending,status:"confirmed",amount_in:String(sent),amount_out:String(sent)};
     },
