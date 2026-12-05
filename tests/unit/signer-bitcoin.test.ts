@@ -79,3 +79,55 @@ test("Bitcoin RBF reuses every input and preserves the payment while reducing ch
   assert.deepEqual(sent[0]!.getOutput(0),sent[1]!.getOutput(0));
   assert.ok(sent[1]!.getOutput(1).amount! < sent[0]!.getOutput(1).amount!);
 });
+
+test("Bitcoin Core simulator reconciles a signed transfer once after an ambiguous send and restart", async ()=>{
+  const key = await bitcoinKey({BITCOIN_PRIVATE_KEY:"01".padStart(64,"0")},true);
+  const recipient = await bitcoinKey({BITCOIN_PRIVATE_KEY:"02".padStart(64,"0")},true);
+  const script = Buffer.from(key.script).toString("hex");
+  const config = {...caps,chain:"bitcoin" as const};
+  const {audit,journal} = walletFixture();
+  const order = {...intent,chain:"bitcoin" as const,route:"native" as const,token_in:key.address,token_out:recipient.address,
+    amount_in:"1000",min_amount_out:"1000"};
+  let confirmations = 0;
+  let sendCount = 0;
+  let wrongId = true;
+  let transaction: Transaction | undefined;
+  const responses: Record<string,unknown> = {getblockchaininfo:{chain:"test"},estimatesmartfee:{feerate:.00001},
+    listunspent:[{txid:"ab".repeat(32),vout:0,amount:.001,scriptPubKey:script,safe:true}],
+    testmempoolaccept:[{allowed:true}]};
+  const adapter = bitcoinAdapter(config,key,true,async (_url,init)=>{
+    const {method,params} = JSON.parse(String(init?.body));
+    if (method === "sendrawtransaction") {
+      sendCount++;
+      transaction = Transaction.fromRaw(Buffer.from(params[0],"hex"));
+      assert.deepEqual(transaction.getOutput(0).script,recipient.script);
+      assert.deepEqual(transaction.getOutput(1).script,key.script);
+      assert.equal(transaction.getOutput(0).amount,1000n);
+      const fee = 100_000n - transaction.getOutput(0).amount! - transaction.getOutput(1).amount!;
+      assert.ok(fee > 0n && fee <= BigInt(config.max_fee_native));
+      throw new Error("Core accepted the transaction before the connection closed");
+    }
+    if (method === "getrawtransaction" && transaction) {
+      assert.equal(params[0],transaction.id);
+      const vout = Array.from({length:transaction.outputsLength},(_,i)=>{
+        const output = transaction!.getOutput(i);
+        return {value:Number(output.amount)/1e8,scriptPubKey:{hex:Buffer.from(output.script!).toString("hex")}};
+      });
+      return Response.json({error:null,result:{txid:wrongId ? "ff".repeat(32) : transaction.id,confirmations,vout}});
+    }
+    return Response.json({error:null,result:responses[method] ?? null});
+  });
+  const signer = () => createSigner(adapter,config,audit,journal,noWait);
+  const sent = await signer().signAndSend(order);
+  assert.equal(sent.status,"pending");
+  confirmations = 2;
+  assert.equal((await signer().reconcile(order))?.status,"pending");
+  wrongId = false;
+  const settled = await signer().reconcile(order);
+  assert.equal(settled?.tx_hash,sent.tx_hash);
+  assert.equal(settled?.status,"confirmed");
+  assert.equal(settled?.amount_out,"1000");
+  assert.deepEqual(await signer().reconcile(order),settled);
+  assert.equal(sendCount,1);
+  assert.equal(journal.filter(row=>row.stage==="wallet" && (row.detail as {event:string}).event==="receipt").length,1);
+});

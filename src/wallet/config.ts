@@ -1,11 +1,35 @@
 import { z } from "zod";
-import { walletConfigSchema } from "../../schemas/wallet-config.js";
+import { walletConfigSchema, type WalletConfig } from "../../schemas/wallet-config.js";
 import { positiveUnits } from "../../schemas/transaction-intent.js";
 import { evmKey, bitcoinKey, solanaKey } from "./key-source.js";
 import { bitcoinAdapter } from "./signers/bitcoin.js";
-import { evmAdapter, networks } from "./signers/evm.js";
+import { evmAdapter } from "./signers/evm.js";
 import { solanaAdapter } from "./signers/solana.js";
 import { secretText } from "../config/secrets.js";
+import { isEvmNetwork, type EvmNetwork } from "../domain/networks.js";
+import type { ChainAdapter } from "../execution/chain-adapter.js";
+
+type SpotFamily = "solana" | "evm";
+type SpotPlugin = {
+  create(config: WalletConfig, env: NodeJS.ProcessEnv): Promise<ChainAdapter>;
+  normalize(token: string): string;
+};
+const spotPlugins = {
+  solana: {
+    create: async (config,env) => solanaAdapter(config,await solanaKey(env),await secretText(env,"JUPITER_API_KEY") ?? ""),
+    normalize: token => token,
+  },
+  evm: {
+    create: async (config,env) => evmAdapter(config,await evmKey(config,env),await secretText(env,"ZEROX_API_KEY") ?? ""),
+    normalize: token => token.toLowerCase(),
+  },
+} satisfies Record<SpotFamily, SpotPlugin>;
+
+function spotFamily(chain: "solana" | EvmNetwork): SpotFamily {
+  if (chain === "solana") return "solana";
+  if (isEvmNetwork(chain)) return "evm";
+  throw new Error("WALLET_NETWORK_UNSUPPORTED");
+}
 
 export function usdCents(value: string | undefined) {
   if (!value || !/^\d+(\.\d{1,2})?$/.test(value)) throw new Error("USD_CAP_INVALID");
@@ -39,11 +63,9 @@ export async function configuredWallet(env: NodeJS.ProcessEnv) {
   const usdPerUnit = z.coerce.number().positive().parse(env.LIVE_SETTLEMENT_MAX_USD ?? "1");
   const stableDecimals = z.coerce.number().int().min(0).max(18).parse(env.LIVE_SETTLEMENT_DECIMALS ?? "6");
   const decimals = z.record(z.string(),z.number().int().min(0).max(18)).parse(JSON.parse(env.LIVE_TOKEN_DECIMALS ?? "{}"));
-  const chain = config.chain;
-  const adapter = chain === "solana"
-    ? solanaAdapter(config,await solanaKey(env),await secretText(env,"JUPITER_API_KEY") ?? "")
-    : evmAdapter(config,await evmKey(config,env),await secretText(env,"ZEROX_API_KEY") ?? "");
-  const normalize = (token:string) => chain in networks ? token.toLowerCase() : token;
+  const {create, normalize} = spotPlugins[spotFamily(config.chain)];
+  const adapter = await create(config,env);
+  if (adapter.chain !== config.chain) throw new Error("WALLET_CHAIN_MISMATCH");
   return {config,adapter,stable:normalize(stable),stableDecimals,usdPerUnit,
     decimals:new Map(Object.entries(decimals).map(([token,n])=>[normalize(token),n]))};
 }

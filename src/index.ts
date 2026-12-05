@@ -11,7 +11,7 @@ import { earlyMomentumId } from "../schemas/early-momentum.js";
 import { managedPolicy, MomentumPositions } from "./strategies/early-momentum/monitor.js";
 import { dexScreenerMarks } from "./market-data/dexscreener.js";
 import { configuredEntryGate, configuredShadow, configuredJevPaperEntry, configuredJevTrading } from "./decisions/composition.js";
-import { paperCostsSchema } from "./domain/paper-costs.js";
+import { paperCostsSchema } from "../schemas/paper-costs.js";
 import { isFill, isClose, type JournalEvent } from "./logging/types.js";
 import { chartPointSchema } from "../schemas/live-view.js";
 import { normalizeAddress, targetSchema } from "../schemas/common.js";

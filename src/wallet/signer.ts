@@ -1,4 +1,5 @@
-import type { EntryAuthorization, QuoteRequest, SwapQuote } from "../execution/port.js";
+import type { ChainAdapter, PreparedTransaction, SwapQuotes, TransactionIdentifier } from "../execution/chain-adapter.js";
+import type { EntryAuthorization } from "../execution/port.js";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { transactionIntentSchema } from "../../schemas/transaction-intent.js";
@@ -7,14 +8,13 @@ import type { WalletConfig } from "../../schemas/wallet-config.js";
 import type { Audit } from "../logging/logger.js";
 import type { JournalEvent } from "../logging/types.js";
 import type { SafetyState } from "../control/safety.js";
-import type { SignedTx, SimulationResult, TransactionIntent, TxReceipt, WalletChain } from "./types.js";
+import type { SimulationResult, TransactionIntent, TxReceipt, WalletChain } from "./types.js";
 import { reserveSpend } from "./limits.js";
 import { requireSimulation } from "./simulate.js";
 import { broadcastSigned } from "./broadcast.js";
 import { confirm } from "./confirm.js";
 
-export interface Signer {
-  quote?(request: QuoteRequest): Promise<SwapQuote>;
+export interface Signer extends Partial<SwapQuotes> {
   chain: WalletChain;
   address(): Promise<string>;
   simulate(intent: TransactionIntent): Promise<SimulationResult>;
@@ -22,20 +22,10 @@ export interface Signer {
   reconcile(intent: TransactionIntent): Promise<TxReceipt | null>;
 }
 
-type Prepared = { simulation: SimulationResult; sign: () => Promise<SignedTx> };
-
-export interface ChainAdapter {
-  quote?(request: QuoteRequest): Promise<SwapQuote>;
-  chain: WalletChain;
-  address(): Promise<string>;
-  prepare(intent: TransactionIntent): Promise<Prepared>;
-  replace?(intent: TransactionIntent, identifier: Identifier): Promise<Prepared | null>;
-  broadcast(bytes: Uint8Array): Promise<string>;
-  receipt(intent: TransactionIntent, identifier: Identifier): Promise<TxReceipt>;
-}
+export type { ChainAdapter } from "../execution/chain-adapter.js";
 
 const identifierSchema = z.strictObject({ id:z.string().min(1), expires_at_height:z.number().int().positive().optional() });
-type Identifier = z.infer<typeof identifierSchema>;
+
 const legacyIntent = transactionIntentSchema.omit({ reduce_only: true });
 const reservationIntent = z.union([transactionIntentSchema, legacyIntent]);
 const journalSchema = z.discriminatedUnion("event", [
@@ -46,7 +36,7 @@ const journalSchema = z.discriminatedUnion("event", [
   z.strictObject({ event:z.literal("receipt"), run_id:z.string(), receipt:txReceiptSchema }),
 ]);
 type WalletEvent = z.infer<typeof journalSchema>;
-type Reservation = { hash:string; intent:TransactionIntent; reserved_at:number; attempts:Identifier[]; legacy:boolean; receipt?:TxReceipt };
+type Reservation = { hash:string; intent:TransactionIntent; reserved_at:number; attempts:TransactionIdentifier[]; legacy:boolean; receipt?:TxReceipt };
 
 export function createSigner(adapter: ChainAdapter, caps: WalletConfig, audit: Audit, journal: JournalEvent[],
   poll: typeof confirm = confirm, enabled: (intent: TransactionIntent) => boolean = () => true, safetyState: () => SafetyState = () => "normal"): Signer {
@@ -157,7 +147,7 @@ export function createSigner(adapter: ChainAdapter, caps: WalletConfig, audit: A
       catch { /* A missing or malformed revision fails closed for new entries. */ }
       if (!current) throw new Error("RISK_REVISION_CHANGED");
     }
-    async function send(prepared: Prepared) {
+    async function send(prepared: PreparedTransaction) {
       requireSimulation(intent, prepared.simulation);
       await audit({stage:"wallet_simulation",status:"ok",gaps:[],detail:{run_id,simulation:prepared.simulation}});
       if (authorization) await checkRevision();

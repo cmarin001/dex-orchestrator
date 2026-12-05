@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { formatUnits } from "viem";
 import { z } from "zod";
+import { evmNetworks, isEvmNetwork } from "../domain/networks.js";
 import { elapsed, failureKind, log, startTimer } from "../logging/operational.js";
 
 const tier = z.enum(["fundable", "validation_only", "tracked"]);
@@ -15,9 +16,8 @@ const manifestSchema = z.object({
 });
 type Manifest = z.infer<typeof manifestSchema>;
 
-const evmChains: Record<string, string> = { ethereum: "0x1", base: "0x2105", bsc: "0x38", polygon: "0x89" };
-const currency = (chain: string) => ({ bsc: "BNB", polygon: "POL", solana: "SOL",
-  bitcoin_segwit: "BTC", bitcoin_taproot: "BTC", ethereum: "ETH", base: "ETH" }[chain] ?? "");
+const currency = (chain: string) => isEvmNetwork(chain) ? evmNetworks[chain].gasAsset :
+  chain === "solana" ? "SOL" : chain === "bitcoin_segwit" || chain === "bitcoin_taproot" ? "BTC" : "";
 
 function rpcUrl(value: unknown) {
   const url = new URL(z.string().url().parse(value));
@@ -73,7 +73,8 @@ async function nativeBalance(chain: string, address: string, endpoint: Endpoint 
       const data = z.object({ value: z.number().int().nonnegative() }).parse(await call("getBalance", [address, { commitment: "finalized" }]));
       return result(formatUnits(BigInt(data.value), 9), "finalized_native_balance");
     }
-    const chainId = evmChains[chain] ?? (typeof endpoint === "object" ? endpoint.chain_id : undefined);
+    const chainId = isEvmNetwork(chain) ? "0x" + evmNetworks[chain].chainId.toString(16) :
+      typeof endpoint === "object" ? endpoint.chain_id : undefined;
     if (!chainId) return result(null, "expected_chain_id_not_configured", "warn");
     stage = "chain_id_check";
     if (await call("eth_chainId") !== chainId) return result(null, "rpc_chain_id_mismatch", "warn");

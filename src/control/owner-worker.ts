@@ -1,4 +1,5 @@
 import { tradeKey, type Handoff } from "../../schemas/common.js";
+import { evmNetworks, isEvmNetwork } from "../domain/networks.js";
 import type { ReconStore } from "../cache/contract.js";
 import { readJournal } from "../logging/logger.js";
 import { marketMarkSchema, type MarketMarkProvider } from "../market-data/contract.js";
@@ -51,7 +52,13 @@ export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; ma
     }
     if (command.name === "set_watch_target" || command.name === "remove_watch_target") return null;
     const liveMode = pipeline.executionMode === "live";
-    if (liveMode && live?.chain !== "solana") return "owner_solana_spot_not_configured";
+    if (liveMode && command.name !== "request_quote") {
+      if (!live) return "owner_live_spot_not_configured";
+      const chain = live.chain;
+      if (chain !== "solana" && (!isEvmNetwork(chain) || !evmNetworks[chain].ownerSpot)) {
+        return "owner_live_spot_unsupported_for_chain";
+      }
+    }
     try {
       if (command.name === "submit_entry_swap") {
         if (!controls.acceptsLiveSession(worker_session_id)) return "owner_entry_session_mismatch";
@@ -91,7 +98,7 @@ export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; ma
       }
       const position = findPosition(command.input.run_id);
       if (command.name === "partial_exit") {
-        if (!live || !position.live_amount) return "partial_exit_requires_live_solana_position";
+        if (!live || !position.live_amount || position.chain !== live.chain) return "partial_exit_requires_live_position";
         const from = Date.now();
         const mark = marketMarkSchema.parse(await marks.mark(position,signal));
         const slip = (await pipeline.riskConfig?.())?.max_slippage_bps ?? 0;

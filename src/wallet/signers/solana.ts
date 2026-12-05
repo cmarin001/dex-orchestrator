@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { WalletConfig } from "../../../schemas/wallet-config.js";
 import type { solanaKey } from "../key-source.js";
 import type { QuoteRequest } from "../../execution/port.js";
-import type { ChainAdapter } from "../signer.js";
+import type { ChainAdapter } from "../../execution/chain-adapter.js";
 
 const jupiter = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
 export const ataProgram = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");

@@ -139,7 +139,7 @@ export function createLiveExecution(settings: Shared):ExecutionPort {
     pendingCount: () => pending.size,
     hasRequest: requestId => requests.has(requestId),
     async quote(request, slippageBps) {
-      if (config.chain !== "solana" || !signer.quote) throw new CandidateError("LIVE_QUOTE_UNAVAILABLE");
+      if (!signer.quote) throw new CandidateError("LIVE_QUOTE_UNAVAILABLE");
       if ("position" in request) {
         const position = request.position;
         if (position.chain !== config.chain || !position.live_amount) throw new CandidateError("LIVE_POSITION_REQUIRED");

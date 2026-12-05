@@ -1,5 +1,7 @@
 # DEX Orchestrator documentation
 
+- [Network capability audit and first execution slices](network-capabilities.md)
+
 | If you want to | Start here |
 | --- | --- |
 | Understand the system and its process boundaries | [Architecture audit](architecture-audit.md) · [Pipeline overview](architecture.md) |

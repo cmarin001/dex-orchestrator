@@ -8,13 +8,18 @@ import { runCandidate } from "../../src/orchestrator/pipeline.js";
 import { fixture } from "../phase3-fixture.js";
 import { localAgent } from "../../src/mode/local-agent.js";
 
-for (const { label, mark, sign } of [{ label: "profit", mark: 3, sign: 1 }, { label: "loss", mark: 1, sign: -1 }]) {
-  test("paper ledger reconciles one costed " + label + " after open, duplicate evaluation and close", async t => {
+const markets = [
+  {chain:"solana",token:"So11111111111111111111111111111111111111112",pair:"HJPjoWUrhoZzkNfRpHuieeFk9WcZWjwy6PBjZ81ngndJ"},
+  {chain:"ethereum"}, {chain:"polygon"},
+] as const;
+const scenarios = [
+  {label:"profit",mark:3,sign:1}, {label:"loss",mark:1,sign:-1},
+];
+for (const { label, mark, sign, market } of markets.flatMap(market => scenarios.map(scenario => ({...scenario,market})))) {
+  test(market.chain + " paper ledger reconciles one costed " + label + " after open, duplicate evaluation and close", async t => {
     const f = await fixture(t);
     const baseline = f.snapshot();
-    const identity = { ...baseline.identity, chain: "solana" as const,
-      token: "So11111111111111111111111111111111111111112",
-      pair: "HJPjoWUrhoZzkNfRpHuieeFk9WcZWjwy6PBjZ81ngndJ" };
+    const identity = { ...baseline.identity, ...market };
     assert.ok(baseline.feed_entry);
     const snapshot = { ...baseline, identity, feed_entry: { ...baseline.feed_entry,
       chain: identity.chain, token: identity.token, pair: identity.pair } };
