@@ -15,10 +15,6 @@ test("a configured stop loss closes without calling advisory strategy or model c
     assert.equal(advisory,false,"protective stops may check deterministic guards only");
     return exitSignal(identity,advisory);
   };
-  t.mock.method(globalThis, "fetch", async () => Response.json({pairs:[{
-    chainId:id.chain, pairAddress:id.pair, baseToken:{address:id.token},
-    priceUsd:"0.9", liquidity:{usd:100_000},
-  }]}));
   f.pipeline.positions.record({...id,cost_cents:100,entry_price_usd:1,exit_policy:{
     entry_at:Date.now()-1000,entry_price:1,min_profit_bps_for_exit:25,
     timeout_ladder:defaultRisk.timeout_ladder,max_hold_sec:3600,mode:"stop_loss",stop_loss_bps:100,
@@ -28,7 +24,7 @@ test("a configured stop loss closes without calling advisory strategy or model c
     await watchPositions(f.pipeline.positions,f.pipeline.equity,async event => {
       await f.audit(event);
       if (event.stage==="logger") abort.abort();
-    },abort.signal,async () => { throw new Error("model unavailable"); },1,new Set(),undefined,undefined,f.runtime);
+    },abort.signal,async () => { throw new Error("model unavailable"); },1,new Set(),undefined,undefined,f.runtime,undefined,undefined,{async mark(){return {price_usd:0.9,source:"fixture"};}});
   } finally { clearTimeout(timeout); }
   assert.equal(f.pipeline.positions.count,0);
   assert.equal(f.events.find(event=>event.status==="paper_close")?.close?.exit_reason,"stop");

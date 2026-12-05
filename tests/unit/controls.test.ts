@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
 import { defaultRisk } from "../../schemas/risk-config.js";
-import { ReconCache } from "../../src/cache/recon-cache.js";
+import { ReconCache } from "../support/recon-cache.js";
 import { Inbox, ControlConflict } from "../../src/control/commands.js";
 import { WorkerControls } from "../../src/control/worker.js";
 import { fileAudit, readJournal } from "../../src/logging/logger.js";

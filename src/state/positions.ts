@@ -4,7 +4,7 @@ import { z } from "zod";
 import { positiveUnits } from "../../schemas/transaction-intent.js";
 import { handoff, money } from "../../schemas/common.js";
 import type { Target } from "../../schemas/common.js";
-import { targetKey } from "../cache/merge.js";
+import { targetKey } from "../market-data/identity.js";
 
 export const positionSchema = z.strictObject({
   ...handoff,

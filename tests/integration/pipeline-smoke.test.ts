@@ -14,8 +14,8 @@ import { responsesAgent } from "../../src/agents/call.js";
 import type { CallAgent } from "../../src/agents/call.js";
 import { signApprovedTransaction } from "../../src/agents/executor.js";
 import type { ReconSnapshot } from "../../schemas/recon-snapshot.js";
-import { ReconCache } from "../../src/cache/recon-cache.js";
-import { merge } from "../../src/cache/merge.js";
+import { ReconCache } from "../support/recon-cache.js";
+import { merge } from "../support/merge.js";
 import { fileAudit, replayPositions } from "../../src/logging/logger.js";
 import type { AuditEvent } from "../../src/logging/types.js";
 import { CandidateError, SystemError } from "../../src/orchestrator/errors.js";
@@ -115,7 +115,7 @@ test("opens the circuit breaker after repeated mandatory system errors", async (
   const ready = observation();
   cache.track(ready.target, false);
   cache.put(ready);
-  await runLoop({ targets: [identity], intervalMs: 1, breakerFailures: 2, breakerCooldownMs: 50 },
+  await runLoop({ feed:{candidate:async id=>cache.read(id),discover:async()=>[]}, targets: [identity], intervalMs: 1, breakerFailures: 2, breakerCooldownMs: 50 },
   {
     maxPositionBps: 100, maxOpenPositions: 2, equity: new Equity(100_000), positions: new Positions(),
     call: async () => { throw new SystemError("simulated"); },

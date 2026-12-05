@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { merge, WATCHED_TTL_MS } from "../../src/cache/merge.js";
-import { ReconCache } from "../../src/cache/recon-cache.js";
+import { merge, WATCHED_TTL_MS } from "../support/merge.js";
+import { ReconCache } from "../support/recon-cache.js";
 import type { Handoff } from "../../schemas/common.js";
 import type { ReconSnapshot } from "../../schemas/recon-snapshot.js";
 

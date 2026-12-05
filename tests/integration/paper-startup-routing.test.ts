@@ -22,7 +22,7 @@ test("the executable paper worker applies queued Solana routing before its first
   await new Inbox(inboxPath).submit("paper-solana", "paper-test", JSON.stringify(chain),
     async () => ({ type: "phase3", command: { type: "chain", config: chain } }));
   const child = spawn(process.execPath,
-    ["--import", "tsx", "--import", "./tests/paper-startup-routing-preload.ts", "src/index.ts"], {
+    ["--import", "tsx", "--import", "./tests/phase3-market-preload.ts", "src/index.ts"], {
       env: { PATH: process.env.PATH, EXECUTION_MODE: "paper", OPERATING_MODE: "strategies",
         ENABLE_DISCOVERY: "true", WATCHLIST: "[]", AUDIT_PATH: auditPath,
         CONTROL_INBOX_PATH: inboxPath, RISK_CONFIG_PATH: join(f.dir, "paper-risk.jsonl"), LOG_LEVEL: "silent" },
@@ -35,9 +35,9 @@ test("the executable paper worker applies queued Solana routing before its first
     const end = Date.now() + 8_000;
     while (Date.now() < end && child.exitCode === null) {
       const events = await readJournal(auditPath, true);
-      const discovery = events.find(row => row.stage === "market_discovery");
+      const discovery = events.find(row => row.stage === "collector_discovery");
       if (discovery) {
-        assert.deepEqual((discovery.detail as { chains?: string[] })?.chains, ["solana"]);
+        assert.equal((discovery.detail as { chain?: string })?.chain, "solana");
         return;
       }
       await sleep(40);

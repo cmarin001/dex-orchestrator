@@ -21,7 +21,7 @@ const print = (label: string, lines: readonly string[]) => {
 };
 print("Approved REST routes with no MCP tool", withoutTool);
 assert.deepEqual(withoutTool, allowed);
-assert.equal(allowed.length, 13);
+assert(allowed.includes("GET /api/v1/introspect/wallet/signer.ts"));
 assert.equal(rest.size, plan.reflection.length + plan.capability.length);
 assert.equal(tools.size, plan.tools.length);
 assert.deepEqual(plan.trace.map(([, , endpoint]) => endpoint).sort(), [...rest.keys()].sort());

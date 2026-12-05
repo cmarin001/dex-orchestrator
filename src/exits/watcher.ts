@@ -1,4 +1,4 @@
-import { targetKey } from "../cache/merge.js";
+import { targetKey } from "../market-data/identity.js";
 import { createHash } from "node:crypto";
 import type { ExecutionAttribution } from "../control/owner-contract.js";
 import type { JevExitRequests } from "../decisions/exit-requests.js";
@@ -24,7 +24,7 @@ import type { Positions } from "../state/positions.js";
 import type { ExecutionPort } from "../execution/port.js";
 import type { ModeRuntime } from "../mode/runtime.js";
 import { marketMarkSchema, type MarketMarkProvider } from "../market-data/contract.js";
-import { dexScreenerMarks } from "../market-data/dexscreener.js";
+import { collectorMarks } from "../market-data/collector-client.js";
 import { activeTarget, canExit, stopLossTriggered } from "./policy.js";
 import { paperProceeds } from "../domain/paper-costs.js";
 import { localAgent } from "../mode/local-agent.js";
@@ -33,15 +33,10 @@ function flattenChild(requestId:string, positionId:string) {
   return "flatten-" + createHash("sha256").update(JSON.stringify([requestId,positionId])).digest("hex");
 }
 
-export async function watchPositions(positions: Positions, equity: Equity, audit: Audit, signal: AbortSignal, _call: CallAgent, refreshMs = 5000, requestedExits = new Set<string>(), live?: ExecutionPort, liveSlippage?: () => Promise<number>, mode?:ModeRuntime, flattenRequested: () => boolean = () => false, discretionaryExitsPaused: () => boolean = () => false, marks:MarketMarkProvider=dexScreenerMarks, momentum?:MomentumPositions, jev?:JevExitRequests, ownerExits = new Map<string, ExecutionAttribution>(), ownerAllowed = (_request:ExecutionAttribution) => true, delegatedFlatten = ():ExecutionAttribution|undefined => undefined) {
+export async function watchPositions(positions: Positions, equity: Equity, audit: Audit, signal: AbortSignal, _call: CallAgent, refreshMs = 5000, requestedExits = new Set<string>(), live?: ExecutionPort, liveSlippage?: () => Promise<number>, mode?:ModeRuntime, flattenRequested: () => boolean = () => false, discretionaryExitsPaused: () => boolean = () => false, marks:MarketMarkProvider=collectorMarks(process.env.RECON_FEED_URL ?? "http://collector:8876"), momentum?:MomentumPositions, jev?:JevExitRequests, ownerExits = new Map<string, ExecutionAttribution>(), ownerAllowed = (_request:ExecutionAttribution) => true, delegatedFlatten = ():ExecutionAttribution|undefined => undefined) {
   log("info", "watcher.started");
   const targets = new Map<string, number>();
   while (!signal.aborted) {
-    if (momentum && positions.list().some(position=>managedPolicy(position.exit_policy))) {
-      await momentum.evidence.refresh(Date.now()).catch(error=>{
-        log("warn","position.momentum_evidence_unavailable",{failure_kind:failureKind(error)});
-      });
-    }
     jev?.prune(positions.list());
     for (const position of positions.list().sort((a,b) => Number(requested(b)) - Number(requested(a)))) {
       const { exit_policy: policy, run_id, chain, token, pair, cost_cents } = position;

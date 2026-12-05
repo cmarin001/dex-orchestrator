@@ -27,3 +27,27 @@ jobs:
       - run: npm run simulate
       - run: for file in deploy/cicd/*.sh; do bash -n "$file"; done
       - run: bash tests/deploy-cicd.sh
+
+  collector-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20.19.6
+          cache: npm
+      - uses: actions/checkout@v7
+        with:
+          repository: cmarin001/dex-recon-feed
+          ref: 14a6be83698b77b9a9650e2af211b199aed6f474
+          path: collector-contract-fixture
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: collector-contract-fixture/go.mod
+          cache: false
+      - run: go build -o "$RUNNER_TEMP/recon-collector" .
+        working-directory: collector-contract-fixture
+      - run: npm ci
+      - run: RECON_TEST_COLLECTOR_BINARY="$RUNNER_TEMP/recon-collector" node --import tsx --test tests/integration/collector-worker.test.ts

@@ -42,10 +42,6 @@ Inspect LICENSE when asked what the module exposes or depends on. Returns Git-pi
 
 Inspect README.md when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
-## `introspect_config_default_json`
-
-Inspect config/default.json when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
 ## `introspect_config_models_json`
 
 Inspect config/models.json when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
@@ -334,18 +330,6 @@ Inspect schemas/mode-config.ts when asked what the module exposes or depends on.
 
 Inspect schemas/provider-config.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
-## `introspect_schemas_recon_a_ts`
-
-Inspect schemas/recon-a.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_schemas_recon_b_ts`
-
-Inspect schemas/recon-b.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_schemas_recon_c_ts`
-
-Inspect schemas/recon-c.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
 ## `introspect_schemas_recon_checks_ts`
 
 Inspect schemas/recon-checks.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
@@ -410,18 +394,6 @@ Inspect src/agents/executor.ts when asked what the module exposes or depends on.
 
 Inspect src/agents/logger.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
-## `introspect_agents_recon_a_ts`
-
-Inspect src/agents/recon-a.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_agents_recon_b_ts`
-
-Inspect src/agents/recon-b.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_agents_recon_c_ts`
-
-Inspect src/agents/recon-c.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
 ## `introspect_agents_rug_check_ts`
 
 Inspect src/agents/rug-check.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
@@ -433,14 +405,6 @@ Inspect src/agents/scanner.ts when asked what the module exposes or depends on. 
 ## `introspect_agents_sizer_ts`
 
 Inspect src/agents/sizer.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_cache_merge_ts`
-
-Inspect src/cache/merge.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_cache_recon_cache_ts`
-
-Inspect src/cache/recon-cache.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
 ## `introspect_cache_ttl_ts`
 
@@ -582,10 +546,6 @@ Inspect src/orchestrator/loop.ts when asked what the module exposes or depends o
 
 Inspect src/orchestrator/pipeline.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
-## `introspect_orchestrator_recon_refresh_ts`
-
-Inspect src/orchestrator/recon-refresh.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
 ## `introspect_providers_adapter_ts`
 
 Inspect src/providers/adapter.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
@@ -726,10 +686,6 @@ Inspect src/strategies/builtin/whale-accum.ts when asked what the module exposes
 
 Inspect src/strategies/builtins.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
-## `introspect_strategies_evidence_ts`
-
-Inspect src/strategies/evidence.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
 ## `introspect_strategies_registry_ts`
 
 Inspect src/strategies/registry.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
@@ -737,42 +693,6 @@ Inspect src/strategies/registry.ts when asked what the module exposes or depends
 ## `introspect_strategies_strategy_ts`
 
 Inspect src/strategies/strategy.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tools_dexscreener_ts`
-
-Inspect src/tools/dexscreener.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tools_discovery_ts`
-
-Inspect src/tools/discovery.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tools_geckoterminal_ts`
-
-Inspect src/tools/geckoterminal.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tools_goplus_ts`
-
-Inspect src/tools/goplus.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tools_honeypot_is_ts`
-
-Inspect src/tools/honeypot-is.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tools_recon_action_ts`
-
-Inspect src/tools/recon-action.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tools_recon_evidence_ts`
-
-Inspect src/tools/recon-evidence.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tools_rugcheck_xyz_ts`
-
-Inspect src/tools/rugcheck-xyz.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tools_social_ts`
-
-Inspect src/tools/social.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
 ## `introspect_wallet_broadcast_ts`
 
@@ -873,10 +793,6 @@ Inspect tests/integration/pipeline-smoke.test.ts when asked what the module expo
 ## `introspect_tests_integration_provider_failover_test_ts`
 
 Inspect tests/integration/provider-failover.test.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tests_integration_recon_b_with_fixtures_test_ts`
-
-Inspect tests/integration/recon-b-with-fixtures.test.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
 ## `introspect_tests_integration_simulation_test_ts`
 
@@ -982,25 +898,9 @@ Inspect tests/unit/prompt-prefix-stable.test.ts when asked what the module expos
 
 Inspect tests/unit/provider-adapter.test.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
-## `introspect_tests_unit_recon_a_scope_test_ts`
-
-Inspect tests/unit/recon-a-scope.test.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tests_unit_recon_a_test_ts`
-
-Inspect tests/unit/recon-a.test.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
 ## `introspect_tests_unit_recon_b_handoff_test_ts`
 
 Inspect tests/unit/recon-b-handoff.test.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tests_unit_recon_b_test_ts`
-
-Inspect tests/unit/recon-b.test.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
-
-## `introspect_tests_unit_recon_c_test_ts`
-
-Inspect tests/unit/recon-c.test.ts when asked what the module exposes or depends on. Returns Git-pinned metadata and attributed audit status. Request specific fields to minimize output.
 
 ## `introspect_tests_unit_response_cache_test_ts`
 
@@ -1285,26 +1185,6 @@ Validate or preview introspect schemas budget.ts with value validated with pinne
 ## `invoke_introspect_schemas_exit_policy_ts_invoke`
 
 Validate or preview introspect schemas exit-policy.ts with value validated with pinned Zod schema; returns a validated result without queueing a command.
-
-## `read_tools_dexscreener`
-
-Request tools dexscreener evidence or a preview using Canonical chain and token/pair where required; rate-limited; returns 200 sanitized provider result without creating a worker command.
-
-## `read_tools_geckoterminal`
-
-Request tools geckoterminal evidence or a preview using Canonical chain and token/pair where required; rate-limited; returns 200 sanitized provider result without creating a worker command.
-
-## `read_tools_goplus`
-
-Request tools goplus evidence or a preview using Canonical chain and token/pair where required; rate-limited; returns 200 sanitized provider result without creating a worker command.
-
-## `read_tools_honeypot_is`
-
-Request tools honeypot-is evidence or a preview using Canonical chain and token/pair where required; rate-limited; returns 200 sanitized provider result without creating a worker command.
-
-## `read_tools_rugcheck_xyz`
-
-Request tools rugcheck-xyz evidence or a preview using Canonical chain and token/pair where required; rate-limited; returns 200 sanitized provider result without creating a worker command.
 
 ## `get_internal_health`
 

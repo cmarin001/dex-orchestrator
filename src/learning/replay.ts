@@ -7,7 +7,7 @@ import { advanceMomentum, initialMonitor, managedPolicy, type MonitorState } fro
 import { liquidationValue, quoteCosts } from "../strategies/early-momentum/quotes.js";
 import type { Strategy, StrategyContext } from "../strategies/strategy.js";
 import { paperEntry, paperProceeds, type PaperCosts } from "../domain/paper-costs.js";
-import { targetKey } from "../cache/merge.js";
+import { targetKey } from "../market-data/identity.js";
 import { performanceSummary, type Trade } from "./metrics.js";
 
 type Settings={

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ReconCache } from "../../src/cache/recon-cache.js";
-import { WATCHED_TTL_MS } from "../../src/cache/merge.js";
+import { ReconCache } from "../support/recon-cache.js";
+import { WATCHED_TTL_MS } from "../support/merge.js";
 import type { ReconSnapshot } from "../../schemas/recon-snapshot.js";
 import { CandidateError } from "../../src/orchestrator/errors.js";
 
@@ -34,20 +34,4 @@ test("distinguishes missing, expired and future evidence and reads a subsequent 
   malformed.market!.age_sec.fetched_at = -1;
   cache.put(malformed);
   assert.throws(() => cache.read(identity, afterExpiry), CandidateError);
-});
-
-test("a repeated provider-tool call shares one observation, including failures", async () => {
-  const { reconAction } = await import("../../src/tools/recon-action.js");
-  let requests = 0;
-  const action = () => reconAction("test", {}, new URL("https://example.invalid/evidence"), async () => {
-    requests++;
-    return requests === 1 ? new Response(null, { status: 503 }) : Response.json({ liquidity: 100000 });
-  });
-  const first = action();
-  const [a, b] = await Promise.all([first.tool.run(), first.tool.run()]);
-  assert.equal(requests, 1);
-  assert.deepEqual(a, b);
-  assert.equal(first.observation()?.ok, false);
-  await action().tool.run();
-  assert.equal(requests, 2);
 });

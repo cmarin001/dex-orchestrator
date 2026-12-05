@@ -2,7 +2,6 @@ services:
   worker:
     environment:
       EXECUTION_MODE: paper
-      RECON_MARK_PILOT: "true"
       RECON_FEED_URL: http://collector:8876
     networks:
       default: {}

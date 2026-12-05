@@ -42,10 +42,27 @@ test("intelligence and offline learning have no dependency path to signing, exec
 });
 
 test("trade orchestration consumes execution and recon ports without importing concrete adapters",()=>{
-  for (const path of ["src/orchestrator/pipeline.ts","src/orchestrator/loop.ts","src/orchestrator/recon-refresh.ts","src/exits/watcher.ts","src/control/worker.ts","src/execution/port.ts","src/cache/contract.ts"]) {
+  for (const path of ["src/orchestrator/pipeline.ts","src/orchestrator/loop.ts","src/exits/watcher.ts","src/control/worker.ts","src/execution/port.ts","src/market-data/candidate.ts"]) {
     for (const specifier of imports(path).filter(value=>value.startsWith("."))) {
       const target=local(path,specifier);
       assert.doesNotMatch(target,/^src\/(wallet|cache\/recon-cache\.ts)/,path);
     }
   }
+});
+
+
+test("the trading engine cannot package or import legacy recon providers",()=>{
+  const provider=/geckoterminal\.com|dexscreener\.com|gopluslabs\.io|honeypot\.is|rugcheck\.xyz|api\.etherscan\.io/i;
+  for (const path of files("src").filter(path=>!path.endsWith("catalog.generated.ts"))) {
+    assert.doesNotMatch(readFileSync(resolve(repo,path),"utf8"),provider,path);
+    for (const specifier of imports(path).filter(value=>value.startsWith("."))) {
+      assert.doesNotMatch(local(path,specifier),/^src\/(tools\/|agents\/recon-[abc]\.|cache\/(merge|recon-cache)\.)/,path);
+    }
+  }
+  for (const path of ["src/orchestrator/recon-refresh.ts","scripts/check-solana-pool-evidence.mjs","scripts/fetch-market-candles.ts",
+    "prompts/recon-a-market-intel.md","prompts/recon-b-onchain.md","prompts/recon-c-social.md"]) {
+    assert.equal(existsSync(resolve(repo,path)),false,path);
+  }
+  assert.doesNotMatch(readFileSync(resolve(repo,"deploy/docker/docker-compose.yml"),"utf8"),
+    /GOPLUS|ETHERSCAN_API_KEY|X_BEARER_TOKEN|REDDIT_ACCESS_TOKEN/i);
 });

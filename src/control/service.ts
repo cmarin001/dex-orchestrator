@@ -22,7 +22,7 @@ import { SafetyGate } from "./safety.js";
 import { AmbiguousRun, chainQuery, chains, deskTradeQuery, deskTrades, entityEvents, entityId, funnel, performance, rangeQuery, tradePage, tradeQuery } from "./entity-reads.js";
 import { executionAttribution, ownerAction, type OwnerCommandName } from "./owner-contract.js";
 import { ownerEvidence } from "./owner-status.js";
-import { targetKey, reconKey } from "../cache/merge.js";
+import { targetKey, reconKey } from "../market-data/identity.js";
 import { walletOverview } from "../dashboard-api/wallets.js";
 import { join, dirname } from "node:path";
 

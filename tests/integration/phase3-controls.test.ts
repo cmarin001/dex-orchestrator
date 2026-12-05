@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { join } from "node:path";
 import { readFile } from "node:fs/promises";
 import { createDashboardApi } from "../../src/dashboard-api/routes.js";
-import { ReconCache } from "../../src/cache/recon-cache.js";
+import { ReconCache } from "../support/recon-cache.js";
 import { WorkerControls } from "../../src/control/worker.js";
 import { Inbox } from "../../src/control/commands.js";
 import { ConfigJournals } from "../../src/control/config-journals.js";

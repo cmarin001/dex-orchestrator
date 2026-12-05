@@ -1,6 +1,7 @@
 import { tradeKey, type Handoff } from "../../schemas/common.js";
 import { evmNetworks, isEvmNetwork } from "../domain/networks.js";
-import type { ReconStore } from "../cache/contract.js";
+import type { Rejections } from "./rejections.js";
+import type { CandidateFeed } from "../market-data/candidate.js";
 import { readJournal } from "../logging/logger.js";
 import { marketMarkSchema, type MarketMarkProvider } from "../market-data/contract.js";
 import { localAgent } from "../mode/local-agent.js";
@@ -11,8 +12,8 @@ import { liquidationValue } from "../strategies/early-momentum/quotes.js";
 import { ownerEvidence } from "./owner-status.js";
 import type { RunOwnerCommand, WorkerControls } from "./worker.js";
 
-export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; marks: MarketMarkProvider;
-  controls: WorkerControls; collectorMarkPilot?: boolean; auditPath: string; signal: AbortSignal;
+export function ownerWorker(options: { pipeline: Pipeline; cache: Rejections; feed: Pick<CandidateFeed,"candidate">; marks: MarketMarkProvider;
+  controls: WorkerControls; auditPath: string; signal: AbortSignal;
   validateJev?: (config:typeof import("./owner-contract.js").ownerInputs.configure_jev._output.config)=>Promise<string|null>;
   validateProfile?: (config: typeof import("./owner-contract.js").ownerInputs.apply_execution_profile._output.config) => Promise<string|null> }): RunOwnerCommand {
   const { pipeline, cache, marks, controls, auditPath, signal } = options;
@@ -61,12 +62,11 @@ export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; ma
     }
     try {
       if (command.name === "submit_entry_swap") {
-        if (options.collectorMarkPilot) return "feed_entries_not_ready";
         if (!controls.acceptsLiveSession(worker_session_id)) return "owner_entry_session_mismatch";
         const identity: Handoff = { ...command.input.target, run_id: "owner-" + id };
         if (cache.isRejected(identity)) return "cached_rug_fail";
         if (pipeline.mode && !pipeline.mode.chain.enabledChains.includes(identity.chain)) return "chain_disabled";
-        const outcome = await runCandidate(cache.read(identity), {
+        const outcome = await runCandidate(await options.feed.candidate(identity,signal), {
           ...pipeline, call: localAgent, signal, entriesBlocked: () => controls.paused || !controls.ownerExitAllowed(coordinator), rejectRecon: target => cache.reject(target),
         }, undefined, { sizeCents: command.input.size_cents, coordinator });
         if (outcome !== "skipped" || live?.hasRequest?.(id)) return null;
@@ -86,7 +86,7 @@ export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; ma
           quote = { kind: "provider_quote", ...await live.quote(input.side === "entry"
             ? {token:input.target!.token,sizeCents:input.size_cents!} : {position:position!}, risk?.max_slippage_bps ?? 0) };
         } else if (position && managedPolicy(position.exit_policy)) {
-          const preview = pipeline.momentumPositions?.preview(position, observed);
+          const preview = await pipeline.momentumPositions?.preview(position, observed);
           if (!preview || preview.expiresAt <= Date.now()) return "executable_sell_quote_unavailable";
           quote = { kind: "paper_liquidation_quote", quote:preview, proceeds_cents:liquidationValue(preview) };
         } else {

@@ -35,10 +35,6 @@ services:
       LIVE_RPC_URL_FILE: /run/secrets/live_rpc_url
       ZEROX_API_KEY_FILE: /run/secrets/zerox_api_key
       JUPITER_API_KEY_FILE: /run/secrets/jupiter_api_key
-      GOPLUS_ACCESS_TOKEN_FILE: /run/secrets/goplus_access_token
-      ETHERSCAN_API_KEY_FILE: /run/secrets/etherscan_api_key
-      X_BEARER_TOKEN_FILE: /run/secrets/x_bearer_token
-      REDDIT_ACCESS_TOKEN_FILE: /run/secrets/reddit_access_token
     volumes:
       - "${DEX_DATA_DIR:-../../data}:/app/data"
       - "../../prompts:/app/prompts:ro"
@@ -52,10 +48,6 @@ services:
       - live_rpc_url
       - zerox_api_key
       - jupiter_api_key
-      - goplus_access_token
-      - etherscan_api_key
-      - x_bearer_token
-      - reddit_access_token
 
   dashboard:
     <<: *service
@@ -110,11 +102,3 @@ secrets:
     file: "${DEX_SECRETS_DIR:-/opt/dex-orchestrator/secrets}/zerox_api_key.txt"
   jupiter_api_key:
     file: "${DEX_SECRETS_DIR:-/opt/dex-orchestrator/secrets}/jupiter_api_key.txt"
-  goplus_access_token:
-    file: "${DEX_SECRETS_DIR:-/opt/dex-orchestrator/secrets}/goplus_access_token.txt"
-  etherscan_api_key:
-    file: "${DEX_SECRETS_DIR:-/opt/dex-orchestrator/secrets}/etherscan_api_key.txt"
-  x_bearer_token:
-    file: "${DEX_SECRETS_DIR:-/opt/dex-orchestrator/secrets}/x_bearer_token.txt"
-  reddit_access_token:
-    file: "${DEX_SECRETS_DIR:-/opt/dex-orchestrator/secrets}/reddit_access_token.txt"

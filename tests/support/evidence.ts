@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { earlyMomentumEvidenceSchema } from "../../schemas/early-momentum.js";
 import { targetSchema } from "../../schemas/common.js";
-import { targetKey } from "../cache/merge.js";
+import { targetKey } from "./merge.js";
 
 export const strategyEvidenceSchema=z.strictObject({
   target:targetSchema, source:z.string().min(1), fetched_at:z.number().int(),

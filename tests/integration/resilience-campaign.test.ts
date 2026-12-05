@@ -3,13 +3,12 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import type { Handoff } from "../../schemas/common.js";
-import { observeWatch } from "../resilience-watch-fixture.js";
 import { defaultRisk } from "../../schemas/risk-config.js";
 import { scanner } from "../../src/agents/scanner.js";
 import { SafetyGate } from "../../src/control/safety.js";
 import { Inbox } from "../../src/control/commands.js";
 import { WorkerControls } from "../../src/control/worker.js";
-import { ReconCache } from "../../src/cache/recon-cache.js";
+import { ReconCache } from "../support/recon-cache.js";
 import { fileAudit, readJournal } from "../../src/logging/logger.js";
 import { localAgent } from "../../src/mode/local-agent.js";
 import { scannerLimits } from "../../src/orchestrator/pipeline.js";
@@ -237,33 +236,3 @@ test("campaign oracle detects a deliberately disconnected protective latch", asy
   assert.throws(() => assert.equal(f.counts.send,0), {name:"AssertionError"});
   assert.equal(f.counts.send,1,"the mutation must reach only the fake adapter");
 });
-
-
-assert.ok(catalog.some(row=>row.id==="DATA-06-PRE-ONE" && row.status==="NOT_RUN"));
-for (const ai of [false,true]) {
-  const caseId="DATA-06-PRE-ONE";
-  const mode=ai ? "ai-mock" : "ai-off";
-  test(caseId + " " + mode, async t=>{
-    const start=performance.now();
-    const before={open:0,markedEquityCents:100000};
-    let after: object = {};
-    let verdict="PASS";
-    try {
-      const f=await observeWatch(t,900,id.token,200,ai);
-      after={open:f.positions.count,markedEquityCents:f.equity.markedCapitalCents,
-        source:f.snapshot.quote?.source,modelCalls:f.modelCalls,requests:f.requests,
-        recon:f.events.filter(e=>e.stage==="recon").map(e=>({status:e.status,gaps:e.gaps})),};
-      assert.equal(f.snapshot.stale,false);
-      assert.equal(f.snapshot.feed_entry?.pair,id.pair);
-      assert.equal(f.snapshot.feed_entry?.token,id.token);
-      assert.ok(f.requests.some(path=>path.endsWith("/pools/"+id.pair)));
-      assert.equal(ai ? f.modelCalls>0 : f.modelCalls===0,true);
-      assert.equal(f.positions.count,0);
-      assert.equal(f.equity.markedCapitalCents,before.markedEquityCents);
-    } catch (error) { verdict="FAIL"; throw error; }
-    finally {
-      t.diagnostic("DEX_RESILIENCE "+JSON.stringify({caseId,mode,verdict,elapsedMs:Math.round(performance.now()-start),
-        before,after,provider:"fixture-only",seed:"fixed-fixture"}));
-    }
-  });
-}

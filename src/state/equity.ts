@@ -1,6 +1,6 @@
 import type { EquityCurveInput } from "../../schemas/equity-curve.js";
 import { paperProceeds } from "../domain/paper-costs.js";
-import { targetKey } from "../cache/merge.js";
+import { targetKey } from "../market-data/identity.js";
 import type { Position } from "./positions.js";
 
 export function sizePosition(requestedCents: number, equityCents: number, availableCents: number, limitBps: number): number {

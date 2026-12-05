@@ -1,6 +1,6 @@
 import type {Handoff,Target} from "../../schemas/common.js";
 import type {ReconSnapshot} from "../../schemas/recon-snapshot.js";
-import type {Merged} from "./merge.js";
+import type {Merged} from "../../src/market-data/candidate.js";
 
 export interface ReconStore {
   track(target:Target,watched:boolean):void;

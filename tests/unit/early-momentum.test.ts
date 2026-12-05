@@ -97,19 +97,6 @@ test("fixed take profit, time, liquidity and emergency rules select the intended
   assert.equal(emergency.quote?.grossCents,959);
 });
 
-test("GeckoTerminal maps the documented tuple and excludes the current open interval",async()=>{
-  const {geckoMinuteCandles}=await import("../../src/tools/geckoterminal.js");
-  const rows=await geckoMinuteCandles(id,at,async request=>{
-    const url=new URL(String(request));
-    assert.equal(url.searchParams.get("token"),id.token);
-    assert.equal(url.searchParams.get("currency"),"usd");
-    assert.equal(url.searchParams.get("include_empty_intervals"),"false");
-    return Response.json({meta:{base:{address:id.token},quote:{address:id.pair}},
-      data:{attributes:{ohlcv_list:[[at/1000,2,3,1,2,500],[(at-60_000)/1000,2,3,1,2,500]]}}});
-  });
-  assert.deepEqual(rows,[{openAt:at-60_000,open:2,high:3,low:1,close:2,volumeUsd:500}]);
-});
-
 test("momentum deterioration is evaluated from closed contiguous bearish candles",()=>{
   const p=position();
   const start=initialMonitor(p);

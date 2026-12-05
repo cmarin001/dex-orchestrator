@@ -10,9 +10,6 @@ import * as module6 from "../../schemas/exit-policy.js";
 import * as module7 from "../../schemas/live-view.js";
 import * as module8 from "../../schemas/logger.js";
 import * as module9 from "../../schemas/mode-config.js";
-import * as module10 from "../../schemas/recon-a.js";
-import * as module11 from "../../schemas/recon-b.js";
-import * as module12 from "../../schemas/recon-c.js";
 import * as module13 from "../../schemas/recon-checks.js";
 import * as module14 from "../../schemas/recon-snapshot.js";
 import * as module15 from "../../schemas/risk-config.js";
@@ -34,9 +31,6 @@ const publicSchemas: Record<string, Record<string, unknown>> = {
   "schemas/live-view.ts": module7,
   "schemas/logger.ts": module8,
   "schemas/mode-config.ts": module9,
-  "schemas/recon-a.ts": module10,
-  "schemas/recon-b.ts": module11,
-  "schemas/recon-c.ts": module12,
   "schemas/recon-checks.ts": module13,
   "schemas/recon-snapshot.ts": module14,
   "schemas/risk-config.ts": module15,

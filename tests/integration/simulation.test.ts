@@ -1,10 +1,7 @@
-import { securityProvider, geckoResponse } from "../agent-fixture.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reconA } from "../../src/agents/recon-a.js";
-import { reconB } from "../../src/agents/recon-b.js";
 import { toRugChecks } from "../../schemas/recon-checks.js";
-import { merge } from "../../src/cache/merge.js";
+import { merge } from "../support/merge.js";
 import { runCandidate } from "../../src/orchestrator/pipeline.js";
 import { Equity } from "../../src/state/equity.js";
 import { Positions } from "../../src/state/positions.js";
@@ -16,10 +13,6 @@ test("discovery to paper entry, audit and equity publication through the real wr
   const events: AuditEvent[] = [];
   const { call, names } = mockApi(t, (name, data) => {
     switch (name) {
-      case "recon-a-market-intel":
-        return { rows: [market] };
-      case "recon-b-onchain":
-        return security;
       case "scanner":
         return { rows: [scan] };
       case "rug-check":
@@ -44,26 +37,8 @@ test("discovery to paper entry, audit and equity publication through the real wr
         throw new Error(name);
     }
   });
-  const rows = await reconA(
-    call,
-    id,
-    {
-      run_id: id.run_id,
-      chain: id.chain,
-      modes: ["new_pairs"],
-      seen: [],
-      config: {
-        min_liquidity_usd: 15000,
-        min_vol_1h_usd: 10000,
-        min_age_sec: 600,
-        max_age_sec: 86400,
-      },
-    },
-    async () => Response.json(geckoResponse),
-  );
-  const [row] = rows;
-  assert.ok(row && !("status" in row));
-  const risk = await reconB(call, id, row.age_sec, securityProvider);
+  const row = market;
+  const risk = security;
   const at = now * 1000;
   const fact = (value: number) => ({ value, source: row.source, fetched_at: at });
   const checks_raw = toRugChecks(risk.checks_raw);
@@ -127,9 +102,7 @@ test("discovery to paper entry, audit and equity publication through the real wr
     [scan, rug, sizing, fill, portfolio],
   );
   assert.deepEqual(events.at(-1)?.detail, portfolio);
-  assert.deepEqual(names.slice(0, 9), [
-    "recon-a-market-intel",
-    "recon-b-onchain",
+  assert.deepEqual(names.slice(0, 7), [
     "scanner",
     "rug-check",
     "equity-curve",

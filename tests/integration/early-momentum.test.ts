@@ -6,7 +6,8 @@ import { applySetting } from "../../src/mode/config.js";
 import { JevDecisionProvider } from "../../src/decisions/jev.js";
 import { paperEntryReview } from "../../src/decisions/paper-entry.js";
 import { ModeRuntime } from "../../src/mode/runtime.js";
-import { StrategyEvidence } from "../../src/strategies/evidence.js";
+import { targetKey } from "../../src/market-data/identity.js";
+import { StrategyEvidence } from "../support/evidence.js";
 import { MomentumPositions, managedPolicy } from "../../src/strategies/early-momentum/monitor.js";
 import { watchPositions } from "../../src/exits/watcher.js";
 import { runCandidate } from "../../src/orchestrator/pipeline.js";
@@ -30,7 +31,9 @@ test("opt-in paper entry honors risk, journals one fill, and recovers trailing s
   };
   await write(at);
   const runtime=new ModeRuntime(f.plane,async()=>{throw new Error("paid AI must stay off");},new StrategyEvidence(evidencePath));
-  const momentum=new MomentumPositions([],new StrategyEvidence(evidencePath));
+  const supplemental=new StrategyEvidence(evidencePath);
+  const read=(position:Parameters<typeof targetKey>[0],at:number)=>supplemental.get(targetKey(position),at);
+  const momentum=new MomentumPositions([],read);
   let calls=0;
   let vote="skip";
   const model="typesafe-ai/jev";
@@ -77,13 +80,14 @@ test("opt-in paper entry honors risk, journals one fill, and recovers trailing s
   const callsAtEntry=calls;
   const highAt=Date.now()+20;
   await write(highAt,1210);
-  await momentum.evidence.refresh(highAt);
+  await supplemental.refresh(highAt);
   const high=await momentum.check(position,highAt,false,f.audit);
   assert.equal(high.state.state,"MOMENTUM_ACTIVE");
-  const recovered=new MomentumPositions(f.events,new StrategyEvidence(evidencePath));
+  const recovered=new MomentumPositions(f.events,read);
   const stopAt=highAt+20;
   await write(stopAt,1120);
   await new Promise(resolve=>setTimeout(resolve,Math.max(1,stopAt-Date.now()+2)));
+  await supplemental.refresh(Date.now());
   const abort=new AbortController();
   const timeout=setTimeout(()=>abort.abort(),1000);
   try {
@@ -97,7 +101,7 @@ test("opt-in paper entry honors risk, journals one fill, and recovers trailing s
   assert.equal(calls,callsAtEntry);
   assert.equal((close?.detail as {reason:string}).reason,"trailing_stop");
   assert.equal(pipeline.equity.availableCapital,100_114);
-  const replay=new MomentumPositions(f.events,new StrategyEvidence(evidencePath));
+  const replay=new MomentumPositions(f.events,read);
   const exitedAt=close!.close!.exit_at;
   assert.equal(replay.cooling({...id,pair:"different-pool"},exitedAt+119_999),true);
   assert.equal(replay.cooling(id,exitedAt+120_000),false);

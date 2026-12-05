@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
 import { defaultRisk } from "../schemas/risk-config.js";
-import { ReconCache } from "../src/cache/recon-cache.js";
+import { ReconCache } from "./support/recon-cache.js";
 import { Inbox } from "../src/control/commands.js";
 import { createControl } from "../src/control/service.js";
 import { WorkerControls } from "../src/control/worker.js";

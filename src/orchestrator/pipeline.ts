@@ -1,6 +1,6 @@
 import type { ExecutionAttribution } from "../control/owner-contract.js";
 import type { PaperEntryReview, TradeReview } from "../decisions/paper-entry.js";
-import { reconKey, targetKey } from "../cache/merge.js";
+import { reconKey, targetKey } from "../market-data/identity.js";
 import { earlyMomentumId } from "../../schemas/early-momentum.js";
 import { selectMomentumOffer, momentumExitPolicy } from "../strategies/early-momentum/entry.js";
 import { liquidationValue, quoteCosts } from "../strategies/early-momentum/quotes.js";
@@ -17,7 +17,7 @@ import { scanner } from "../agents/scanner.js";
 import type { LogHop } from "../../schemas/logger.js";
 import { riskBudget, sizer } from "../agents/sizer.js";
 import type { CallAgent } from "../agents/call.js";
-import type { Merged } from "../cache/merge.js";
+import type { Merged } from "../market-data/candidate.js";
 import type { Audit } from "../logging/logger.js";
 import { sizePosition } from "../state/equity.js";
 import type { Equity } from "../state/equity.js";

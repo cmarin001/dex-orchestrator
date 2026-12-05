@@ -4,11 +4,11 @@ import type { Target } from "../../../schemas/common.js";
 import { earlyMomentumId } from "../../../schemas/early-momentum.js";
 import type { EarlyMomentumEvidence, MomentumQuote } from "../../../schemas/early-momentum.js";
 import type { ExitPolicy } from "../../../schemas/exit-policy.js";
-import { reconKey, targetKey } from "../../cache/merge.js";
+import { reconKey, targetKey } from "../../market-data/identity.js";
 import type { JournalEvent } from "../../logging/types.js";
 import type { Audit } from "../../logging/logger.js";
 import type { Position } from "../../state/positions.js";
-import type { StrategyEvidence } from "../evidence.js";
+
 import { freshQuote, liquidationValue, quoteCosts } from "./quotes.js";
 
 export const managedPolicy = (policy: ExitPolicy | undefined) => policy?.mode==="stop_loss" ? policy.early_momentum : undefined;
@@ -79,7 +79,7 @@ export class MomentumPositions {
   private readonly states=new Map<string,MonitorState>();
   private readonly cooldowns=new Map<string,number>();
 
-  constructor(journal:readonly JournalEvent[], readonly evidence:StrategyEvidence) {
+  constructor(journal:readonly JournalEvent[], private readEvidence:(position:Position,at:number)=>Evidence|Promise<Evidence>) {
     for (const row of journal) {
       if (row.identity && row.stage==="early_momentum_monitor") {
         this.states.set(tradeKey(row.identity),monitorState.parse(row.detail));
@@ -95,13 +95,13 @@ export class MomentumPositions {
     return (this.cooldowns.get(reconKey(target)) ?? 0)>at;
   }
 
-  preview(position:Position, at:number) {
-    return advanceMomentum(position,initialMonitor(position),this.evidence.get(targetKey(position),at),at,false).quote;
+  async preview(position:Position, at:number) {
+    return advanceMomentum(position,initialMonitor(position),await this.readEvidence(position,at),at,false).quote;
   }
 
   async check(position:Position, at:number, forced:boolean,audit:Audit,allowDiscretionary=true) {
     const previous=this.states.get(tradeKey(position)) ?? initialMonitor(position);
-    const input=this.evidence.get(targetKey(position),at);
+    const input=await this.readEvidence(position,at);
     const result=advanceMomentum(position,previous,input,at,forced,allowDiscretionary);
     if (JSON.stringify(result.state)!==JSON.stringify(previous)) {
       const gaps=result.state.pending && !result.quote ? ["executable_sell_quote_unavailable"] : [];

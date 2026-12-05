@@ -2,8 +2,8 @@ import { earlyMomentumId, earlyMomentumVersion, earlyMomentumParams } from "../.
 import type { Audit } from "../logging/logger.js";
 import { assessEarlyMomentum } from "../strategies/builtin/early-momentum-reversal.js";
 import type { CallAgent } from "../agents/call.js";
-import type { Merged } from "../cache/merge.js";
-import { targetKey } from "../cache/merge.js";
+import type { Merged } from "../market-data/candidate.js";
+import { targetKey } from "../market-data/identity.js";
 import { allocation, memecoinEligible } from "../chain/router.js";
 import type { ControlPlane } from "../control/plane.js";
 import type { Handoff } from "../../schemas/common.js";
@@ -11,15 +11,14 @@ import type { Positions } from "../state/positions.js";
 import type { Equity } from "../state/equity.js";
 import type { ExitPolicy } from "../../schemas/exit-policy.js";
 import type { ScannerRow } from "../../schemas/scanner.js";
-import type { Observation, StrategyContext } from "../strategies/strategy.js";
+import type { StrategyContext } from "../strategies/strategy.js";
 import { AllProvidersDownError, BudgetExhaustedError } from "../providers/types.js";
 import { localAgent } from "./local-agent.js";
-import { failureKind, log } from "../logging/operational.js";
-import { StrategyEvidence } from "../strategies/evidence.js";
+import type { StrategyContextSupplement } from "../market-data/candidate.js";
 
 export class ModeRuntime {
   private active:"strategies"|"human"|"ai"|"hybrid"|"pause";
-  private readonly history=new Map<string,Observation[]>();
+  private readonly batch=new Map<string,NonNullable<Merged["strategy"]>>();
   private chainScore = new Map<string,number>();
   rankChains(rows:ScannerRow[]) {
     this.chainScore.clear();
@@ -44,15 +43,14 @@ export class ModeRuntime {
       }
     }
   }
-  constructor(readonly plane:ControlPlane, private model:CallAgent, private evidence=new StrategyEvidence()) {
+  constructor(readonly plane:ControlPlane, private model:CallAgent, private supplement?: StrategyContextSupplement) {
     this.active=plane.settings.mode.mode;
   }
   async beginCycle(now=Date.now()) {
     this.active=this.plane.settings.mode.mode;
     this.chainScore.clear();
-    await this.evidence.refresh(now).catch(error=>{
-      log("warn","strategy.evidence_unavailable",{failure_kind:failureKind(error)});
-    });
+    this.batch.clear();
+    await this.supplement?.refresh(now);
   }
   allowsJevTrading() { return this.active==="hybrid"; }
   usesTypedDecisions() { return this.active==="ai" || this.active==="hybrid"; }
@@ -83,30 +81,16 @@ export class ModeRuntime {
 
   private readonly disagreements = new Set<string>();
   observe(snapshot:Merged) {
-    const {identity,feed_entry:feed,quote}=snapshot;
-    if (snapshot.stale || !feed || !quote) return;
-    const key=targetKey(identity);
-    const supplement=this.evidence.get(key,Date.now());
-    const entry:Observation={at:quote.fetched_at,source:quote.source,price:quote.value,
-      age:feed.age_sec,volume:feed.vol_1h_usd,liquidity:feed.liquidity_usd,
-      volume24h:snapshot.volume_24h?.value,marketCap:snapshot.market_cap?.value,
-      holders:snapshot.checks_raw.holder_count,top10:snapshot.checks_raw.holder_top10_pct,
-      btcPrice:supplement?.btc_price,whaleNet:supplement?.whale_net,gasUsd:supplement?.gas_usd};
-    const rows=this.history.get(key) ?? [];
-    if (rows.at(-1)?.at===entry.at) return;
-    this.history.set(key,[...rows.filter(row=>row.at>=entry.at-25*3_600_000),entry].slice(-1500));
-    if (this.history.size>3000) this.history.delete(this.history.keys().next().value!);
+    if (!snapshot.stale && snapshot.strategy) this.batch.set(targetKey(snapshot.identity),snapshot.strategy);
   }
   private context(identity:Handoff,holding:boolean,asOf=Date.now()) {
-    const history=this.history.get(targetKey(identity)) ?? [];
-    const current=history.at(-1);
-    const extra=this.evidence.get(targetKey(identity),asOf);
-    if (!current) return undefined;
-    // A close derived from rolling measurements would not be a real OHLC candle.
-    return {token:identity.token,chain:identity.chain,assetClass:"memecoin",current,history,holding,rugPassed:true,asOf,
-      earlyMomentum:extra?.early_momentum ? {observedAt:extra.fetched_at,data:extra.early_momentum} : undefined,
-      candles:extra?.candles?.filter(c=>c.at<=extra.fetched_at).sort((a,b)=>a.at-b.at),
-      walletBuys:extra?.wallet_buys,sellSimulation:extra?.sell_simulation,performance:this.plane.performance(identity.chain)} satisfies StrategyContext;
+    const evidence=this.batch.get(targetKey(identity));
+    if (!evidence) return undefined;
+    const extra=this.supplement?.get(targetKey(identity),asOf);
+    return {...evidence,token:identity.token,chain:identity.chain,assetClass:"memecoin",holding,rugPassed:true,asOf,
+      earlyMomentum:extra?.early_momentum ? {observedAt:extra.fetched_at,data:extra.early_momentum} : evidence.earlyMomentum,
+      candles:extra?.candles ?? evidence.candles, walletBuys:extra?.wallet_buys ?? evidence.walletBuys,
+      sellSimulation:extra?.sell_simulation ?? evidence.sellSimulation,performance:this.plane.performance(identity.chain)} satisfies StrategyContext;
   }
   cap(identity:Handoff, equity:Equity, positions:Positions, manual = false) {
     const committed=positions.list().filter(p=>p.chain===identity.chain).reduce((n,p)=>n+p.cost_cents,0);
@@ -118,8 +102,8 @@ export class ModeRuntime {
     return Math.max(0,Math.floor(equity.markedCapitalCents*pct)-committed);
   }
   momentumEvidence(identity:Handoff,at=Date.now()) {
-    const row=this.evidence.get(targetKey(identity),at);
-    return row?.early_momentum ? {observedAt:row.fetched_at,data:row.early_momentum} : undefined;
+    const row=this.supplement?.get(targetKey(identity),at);
+    return row?.early_momentum ? {observedAt:row.fetched_at,data:row.early_momentum} : this.batch.get(targetKey(identity))?.earlyMomentum;
   }
 
   momentumConfig() {
@@ -152,7 +136,7 @@ export class ModeRuntime {
     const {identity,feed_entry:feed,checks_raw:checks}=snapshot;
     return !!feed && memecoinEligible(this.chain,identity.chain,{
       ageSec:feed.age_sec,liquidityUsd:feed.liquidity_usd,holders:checks.holder_count,top10Pct:checks.holder_top10_pct,
-      launchpad:this.evidence.get(targetKey(identity),Date.now())?.launchpad,
+      launchpad:snapshot.strategy?.launchpad ?? this.supplement?.get(targetKey(identity),Date.now())?.launchpad,
     });
   }
 

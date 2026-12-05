@@ -1,14 +1,15 @@
-import { normalizeAddress } from "../../schemas/common.js";
-import type { Handoff, Target } from "../../schemas/common.js";
+import { targetKey } from "../../src/market-data/identity.js";
+export { targetKey,reconKey } from "../../src/market-data/identity.js";
+import type { Handoff } from "../../schemas/common.js";
 import type { ReconSnapshot } from "../../schemas/recon-snapshot.js";
-import { CandidateError } from "../orchestrator/errors.js";
+import { CandidateError } from "../../src/orchestrator/errors.js";
 
 export const NEW_TTL_MS = 300_000;
 export const WATCHED_TTL_MS = 60_000;
-export const targetKey = ({ chain, token, pair }: Target): string => `${chain}:${normalizeAddress(chain, token)}:${normalizeAddress(chain, pair)}`;
-export const reconKey = ({ chain, token }: Pick<Target,"chain"|"token">): string => `${chain}:${normalizeAddress(chain, token)}`;
 
-export function merge(identity: Handoff, snapshot: ReconSnapshot | undefined, ttlMs = NEW_TTL_MS, now = Date.now()) {
+import type { Merged } from "../../src/market-data/candidate.js";
+
+export function merge(identity: Handoff, snapshot: ReconSnapshot | undefined, ttlMs = NEW_TTL_MS, now = Date.now()): Merged {
   const current = snapshot && targetKey(snapshot.target) === targetKey(identity) ? snapshot : undefined;
   const { market, security, social } = current ?? {};
   const fresh = (at: number) => Number.isSafeInteger(at) && at >= 0 && at <= now && now - at <= ttlMs;
@@ -42,6 +43,12 @@ export function merge(identity: Handoff, snapshot: ReconSnapshot | undefined, tt
   const stale = !marketFresh || !securityFresh;
   const gap = stale ? current?.market_failed_at !== undefined && fresh(current.market_failed_at) && !market ? "recon_a_missing" : "stale_recon" : null;
   return {
+    strategy: marketFresh ? {current:{
+      at:market.price_usd.fetched_at, source:market.price_usd.source, price:market.price_usd.value,
+      age:market.age_sec.value, volume:market.vol_1h_usd.value, liquidity:market.liquidity_usd.value,
+      volume24h:market.vol_24h_usd?.value, marketCap:market.market_cap_usd?.value,
+      holders:security?.checks_raw.holder_count,top10:security?.checks_raw.holder_top10_pct,
+    },history:[]} : undefined,
     identity, stale, gap, expected_slippage_bps: current?.expected_slippage_bps ?? 0,
     feed_entry: marketFresh ? {
       token: identity.token, pair: identity.pair, chain: identity.chain, trigger: market.trigger,
@@ -60,4 +67,3 @@ export function merge(identity: Handoff, snapshot: ReconSnapshot | undefined, tt
     gaps: gap ? [gap] : [],
   };
 }
-export type Merged = ReturnType<typeof merge>;

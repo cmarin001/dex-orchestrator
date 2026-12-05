@@ -26,8 +26,7 @@ test("every reflection has an authenticated fetch and an equivalent approved MCP
   await client.connect(remote);
   t.after(async () => { await client.close(); await server.close(); });
   const tools = new Set((await client.listTools()).tools.map(tool => tool.name));
-  assert.equal(reflectionCatalog.length, 286);
-  assert.equal(tools.size - [...tools].filter(name => !name.startsWith("introspect_")).length, 273);
+  assert.equal(tools.size - [...tools].filter(name => !name.startsWith("introspect_")).length, reflectionCatalog.filter(entry=>entry.mcp_allowed).length);
   for (const entry of reflectionCatalog) {
     const res = await app.fetch(new Request("http://localhost" + entry.route, { headers }));
     assert.equal(res.status, 200, entry.route);

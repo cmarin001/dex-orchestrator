@@ -41,7 +41,6 @@ Hermes Phase E uses **fallback C** if native forwarding fails. A model can use H
 | FILE-008 | .nvmrc | root | — | No | read-only | Static metadata |
 | FILE-009 | LICENSE | root | — | No | read-only | Static metadata |
 | FILE-010 | README.md | root | — | No | read-only | Static metadata |
-| FILE-011 | config/default.json | config | — | JSON data; see validation owner | runtime-only | Typed runtime capability only; source immutable |
 | FILE-012 | config/models.json | config | — | JSON data; see validation owner | runtime-only | Typed runtime capability only; source immutable |
 | FILE-013 | config/providers.json | config | — | JSON data; see validation owner | runtime-only | Typed runtime capability only; source immutable |
 | FILE-014 | deploy/README.md | deploy | — | No | read-only | Deployment inventory; release changes through Git |
@@ -105,9 +104,6 @@ Hermes Phase E uses **fallback C** if native forwarding fails. A model can use H
 | FILE-072 | prompts/equity-curve.md | prompts | — | No | read-only | REST metadata only; no invoke, write or MCP tool |
 | FILE-073 | prompts/executor.md | prompts | — | No | read-only | REST metadata only; no invoke, write or MCP tool |
 | FILE-074 | prompts/logger.md | prompts | — | No | read-only | REST metadata only; no invoke, write or MCP tool |
-| FILE-075 | prompts/recon-a-market-intel.md | prompts | — | No | read-only | REST metadata only; no invoke, write or MCP tool |
-| FILE-076 | prompts/recon-b-onchain.md | prompts | — | No | read-only | REST metadata only; no invoke, write or MCP tool |
-| FILE-077 | prompts/recon-c-social.md | prompts | — | No | read-only | REST metadata only; no invoke, write or MCP tool |
 | FILE-078 | prompts/rug-check.md | prompts | — | No | read-only | REST metadata only; no invoke, write or MCP tool |
 | FILE-079 | prompts/scanner.md | prompts | — | No | read-only | REST metadata only; no invoke, write or MCP tool |
 | FILE-080 | prompts/sizer.md | prompts | — | No | read-only | REST metadata only; no invoke, write or MCP tool |
@@ -123,9 +119,6 @@ Hermes Phase E uses **fallback C** if native forwarding fails. A model can use H
 | FILE-090 | schemas/logger.ts | schemas | agentName, logEnvelope, LogHop, logRow, loggerSchema | Zod declaration | read-only | Schema metadata; changes through Git |
 | FILE-091 | schemas/mode-config.ts | schemas | operatingMode, degradationMode, modeConfigSchema, ModeConfig | Zod declaration | read-only | Schema metadata with typed validation |
 | FILE-092 | schemas/provider-config.ts | schemas | providerConfigSchema, providerPolicySchema, ProviderConfig, ProviderPolicy | Zod declaration | read-only | Schema metadata; changes through Git |
-| FILE-093 | schemas/recon-a.ts | schemas | reconAInput, reconAMarketRow, reconASchema | Zod declaration | read-only | Schema metadata; changes through Git |
-| FILE-094 | schemas/recon-b.ts | schemas | reconBInput, reconBSchema | Zod declaration | read-only | Schema metadata; changes through Git |
-| FILE-095 | schemas/recon-c.ts | schemas | reconCInput, reconCSchema | Zod declaration | read-only | Schema metadata; changes through Git |
 | FILE-096 | schemas/recon-checks.ts | schemas | reconChecksSchema, toRugChecks | Zod declaration | read-only | Schema metadata; changes through Git |
 | FILE-097 | schemas/recon-snapshot.ts | schemas | checks, marketSnapshotSchema, securitySnapshotSchema, socialSnapshotSchema, reconSnapshotSchema, ReconSnapshot, MarketSnapshot, SecuritySnapshot | Zod declaration | read-only | Schema metadata; changes through Git |
 | FILE-098 | schemas/risk-config.ts | schemas | riskConfigSchema, RiskConfig, defaultRisk, riskRevisionSchema, RiskRevision | Zod declaration | read-only | Schema metadata with typed validation |
@@ -142,14 +135,9 @@ Hermes Phase E uses **fallback C** if native forwarding fails. A model can use H
 | FILE-109 | src/agents/equity-curve.ts | agents | equityCurve | No | runtime-only | Typed runtime capability only; source immutable |
 | FILE-110 | src/agents/executor.ts | agents | executor, signApprovedTransaction | No | runtime-only | Typed runtime capability only; source immutable |
 | FILE-111 | src/agents/logger.ts | agents | logger | Zod declaration | runtime-only | Typed runtime capability only; source immutable |
-| FILE-112 | src/agents/recon-a.ts | agents | reconA | Zod declaration | runtime-only | Typed runtime capability only; source immutable |
-| FILE-113 | src/agents/recon-b.ts | agents | reconB | No | runtime-only | Typed runtime capability only; source immutable |
-| FILE-114 | src/agents/recon-c.ts | agents | reconC | Zod declaration | runtime-only | Typed runtime capability only; source immutable |
 | FILE-115 | src/agents/rug-check.ts | agents | rugInput, rugCheck, RugCheckPass, requireRugCheckPass | No | runtime-only | Typed runtime capability only; source immutable |
 | FILE-116 | src/agents/scanner.ts | agents | scanner | Zod declaration | runtime-only | Typed runtime capability only; source immutable |
 | FILE-117 | src/agents/sizer.ts | agents | riskBudget, sizer | No | runtime-only | Typed runtime capability only; source immutable |
-| FILE-118 | src/cache/merge.ts | cache | NEW_TTL_MS, WATCHED_TTL_MS, targetKey, reconKey, merge, Merged | No | read-only | Static metadata |
-| FILE-119 | src/cache/recon-cache.ts | cache | ReconCache | No | runtime-only | Typed runtime capability only; source immutable |
 | FILE-120 | src/cache/ttl.ts | cache | Timed, isFresh, TtlCache | No | runtime-only | Typed runtime capability only; source immutable |
 | FILE-121 | src/chain/router.ts | chain | allocation, memecoinEligible | No | runtime-only | Typed runtime capability only; source immutable |
 | FILE-122 | src/config/secrets.ts | config | secretPlaceholder, withSecret, secretText | No | read-only | Restricted metadata; exclude secret values and execution inputs |
@@ -186,7 +174,6 @@ Hermes Phase E uses **fallback C** if native forwarding fails. A model can use H
 | FILE-153 | src/orchestrator/errors.ts | orchestrator | CandidateError, SystemError | No | read-only | Static metadata |
 | FILE-154 | src/orchestrator/loop.ts | orchestrator | LoopOptions, runLoop | No | runtime-only | Typed runtime capability only; source immutable |
 | FILE-155 | src/orchestrator/pipeline.ts | orchestrator | scannerLimits, Pipeline, runCandidate | No | read-only | Static metadata |
-| FILE-156 | src/orchestrator/recon-refresh.ts | orchestrator | refreshRecon | No | runtime-only | Typed runtime capability only; source immutable |
 | FILE-157 | src/providers/adapter.ts | providers | serialize, OpenAICompatProvider | Zod declaration | read-only | Static metadata |
 | FILE-158 | src/providers/agent.ts | providers | providerAgent | Zod declaration | read-only | Static metadata |
 | FILE-159 | src/providers/budget.ts | providers | Budget | Zod declaration | runtime-only | Typed runtime capability only; source immutable |
@@ -222,18 +209,8 @@ Hermes Phase E uses **fallback C** if native forwarding fails. A model can use H
 | FILE-189 | src/strategies/builtin/volume-spike.ts | strategies | default | Zod declaration | runtime-only | Typed runtime capability only; source immutable |
 | FILE-190 | src/strategies/builtin/whale-accum.ts | strategies | default | Zod declaration | runtime-only | Typed runtime capability only; source immutable |
 | FILE-191 | src/strategies/builtins.ts | strategies | builtins | No | read-only | Static metadata |
-| FILE-192 | src/strategies/evidence.ts | strategies | StrategyEvidence | Zod declaration | read-only | Static metadata |
 | FILE-193 | src/strategies/registry.ts | strategies | Registry | No | runtime-only | Typed runtime capability only; source immutable |
 | FILE-194 | src/strategies/strategy.ts | strategies | Observation, StrategyContext, Strategy, signal, guard, overlay, window, baseline, mean, avgVol, holdingVolume, rsi, correlation | No | read-only | Static metadata |
-| FILE-195 | src/tools/dexscreener.ts | tools | Fetch, getJson, dexScreener | Zod declaration | read-only | Static metadata |
-| FILE-196 | src/tools/discovery.ts | tools | scopeSchema, DiscoveryScope, geckoterminalPoolsByDex, discover | Zod declaration | read-only | Static metadata |
-| FILE-197 | src/tools/geckoterminal.ts | tools | geckoTerminal | Zod declaration | read-only | Static metadata |
-| FILE-198 | src/tools/goplus.ts | tools | evmChainIds, Finding, goPlus | Zod declaration | read-only | Static metadata |
-| FILE-199 | src/tools/honeypot-is.ts | tools | honeypotIs | Zod declaration | read-only | Static metadata |
-| FILE-200 | src/tools/recon-action.ts | tools | reconAction | Zod declaration | read-only | Static metadata |
-| FILE-201 | src/tools/recon-evidence.ts | tools | securityEvidence, poolEvidence | Zod declaration | read-only | Static metadata |
-| FILE-202 | src/tools/rugcheck-xyz.ts | tools | rugCheckXyz | Zod declaration | read-only | Static metadata |
-| FILE-203 | src/tools/social.ts | tools | socialActions | Zod declaration | read-only | Static metadata |
 | FILE-204 | src/wallet/broadcast.ts | wallet | broadcastSigned | No | read-only | Restricted metadata; exclude secret values and execution inputs |
 | FILE-205 | src/wallet/config.ts | wallet | usdCents, configuredWallet | Zod declaration | read-only | Restricted metadata; exclude secret values and execution inputs |
 | FILE-206 | src/wallet/confirm.ts | wallet | confirm | No | runtime-only | Typed runtime capability only; source immutable |
@@ -264,7 +241,6 @@ Hermes Phase E uses **fallback C** if native forwarding fails. A model can use H
 | FILE-231 | tests/integration/phase3-controls.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-232 | tests/integration/pipeline-smoke.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-233 | tests/integration/provider-failover.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
-| FILE-234 | tests/integration/recon-b-with-fixtures.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-235 | tests/integration/simulation.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-236 | tests/integration/strategies-only.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-237 | tests/integration/wallet-overview.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
@@ -291,11 +267,7 @@ Hermes Phase E uses **fallback C** if native forwarding fails. A model can use H
 | FILE-258 | tests/unit/operational-logging.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-259 | tests/unit/prompt-prefix-stable.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-260 | tests/unit/provider-adapter.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
-| FILE-261 | tests/unit/recon-a-scope.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
-| FILE-262 | tests/unit/recon-a.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-263 | tests/unit/recon-b-handoff.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
-| FILE-264 | tests/unit/recon-b.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
-| FILE-265 | tests/unit/recon-c.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-266 | tests/unit/response-cache.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-267 | tests/unit/risk-config-journal.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
 | FILE-268 | tests/unit/router-cost-first.test.ts | tests | — | No | read-only | Test inventory; contents excluded |
@@ -334,7 +306,6 @@ All rows use authenticated GET and return the FileReflection shape with nullable
 | REF-008 | FILE-008 | /api/v1/introspect/root/.nvmrc | Read-only operator |
 | REF-009 | FILE-009 | /api/v1/introspect/root/LICENSE | Read-only operator |
 | REF-010 | FILE-010 | /api/v1/introspect/root/README.md | Read-only operator |
-| REF-011 | FILE-011 | /api/v1/introspect/config/default.json | Read-only operator |
 | REF-012 | FILE-012 | /api/v1/introspect/config/models.json | Read-only operator |
 | REF-013 | FILE-013 | /api/v1/introspect/config/providers.json | Read-only operator |
 | REF-014 | FILE-014 | /api/v1/introspect/deploy/README.md | Read-only operator |
@@ -398,9 +369,6 @@ All rows use authenticated GET and return the FileReflection shape with nullable
 | REF-072 | FILE-072 | /api/v1/introspect/prompts/equity-curve.md | Read-only operator; REST only |
 | REF-073 | FILE-073 | /api/v1/introspect/prompts/executor.md | Read-only operator; REST only |
 | REF-074 | FILE-074 | /api/v1/introspect/prompts/logger.md | Read-only operator; REST only |
-| REF-075 | FILE-075 | /api/v1/introspect/prompts/recon-a-market-intel.md | Read-only operator; REST only |
-| REF-076 | FILE-076 | /api/v1/introspect/prompts/recon-b-onchain.md | Read-only operator; REST only |
-| REF-077 | FILE-077 | /api/v1/introspect/prompts/recon-c-social.md | Read-only operator; REST only |
 | REF-078 | FILE-078 | /api/v1/introspect/prompts/rug-check.md | Read-only operator; REST only |
 | REF-079 | FILE-079 | /api/v1/introspect/prompts/scanner.md | Read-only operator; REST only |
 | REF-080 | FILE-080 | /api/v1/introspect/prompts/sizer.md | Read-only operator; REST only |
@@ -416,9 +384,6 @@ All rows use authenticated GET and return the FileReflection shape with nullable
 | REF-090 | FILE-090 | /api/v1/introspect/schemas/logger.ts | Read-only operator |
 | REF-091 | FILE-091 | /api/v1/introspect/schemas/mode-config.ts | Read-only operator |
 | REF-092 | FILE-092 | /api/v1/introspect/schemas/provider-config.ts | Read-only operator |
-| REF-093 | FILE-093 | /api/v1/introspect/schemas/recon-a.ts | Read-only operator |
-| REF-094 | FILE-094 | /api/v1/introspect/schemas/recon-b.ts | Read-only operator |
-| REF-095 | FILE-095 | /api/v1/introspect/schemas/recon-c.ts | Read-only operator |
 | REF-096 | FILE-096 | /api/v1/introspect/schemas/recon-checks.ts | Read-only operator |
 | REF-097 | FILE-097 | /api/v1/introspect/schemas/recon-snapshot.ts | Read-only operator |
 | REF-098 | FILE-098 | /api/v1/introspect/schemas/risk-config.ts | Read-only operator |
@@ -435,14 +400,9 @@ All rows use authenticated GET and return the FileReflection shape with nullable
 | REF-109 | FILE-109 | /api/v1/introspect/agents/equity-curve.ts | Read-only operator |
 | REF-110 | FILE-110 | /api/v1/introspect/agents/executor.ts | Read-only operator |
 | REF-111 | FILE-111 | /api/v1/introspect/agents/logger.ts | Read-only operator |
-| REF-112 | FILE-112 | /api/v1/introspect/agents/recon-a.ts | Read-only operator |
-| REF-113 | FILE-113 | /api/v1/introspect/agents/recon-b.ts | Read-only operator |
-| REF-114 | FILE-114 | /api/v1/introspect/agents/recon-c.ts | Read-only operator |
 | REF-115 | FILE-115 | /api/v1/introspect/agents/rug-check.ts | Read-only operator |
 | REF-116 | FILE-116 | /api/v1/introspect/agents/scanner.ts | Read-only operator |
 | REF-117 | FILE-117 | /api/v1/introspect/agents/sizer.ts | Read-only operator |
-| REF-118 | FILE-118 | /api/v1/introspect/cache/merge.ts | Read-only operator |
-| REF-119 | FILE-119 | /api/v1/introspect/cache/recon-cache.ts | Read-only operator |
 | REF-120 | FILE-120 | /api/v1/introspect/cache/ttl.ts | Read-only operator |
 | REF-121 | FILE-121 | /api/v1/introspect/chain/router.ts | Read-only operator |
 | REF-122 | FILE-122 | /api/v1/introspect/config/secrets.ts | Read-only operator |
@@ -479,7 +439,6 @@ All rows use authenticated GET and return the FileReflection shape with nullable
 | REF-153 | FILE-153 | /api/v1/introspect/orchestrator/errors.ts | Read-only operator |
 | REF-154 | FILE-154 | /api/v1/introspect/orchestrator/loop.ts | Read-only operator |
 | REF-155 | FILE-155 | /api/v1/introspect/orchestrator/pipeline.ts | Read-only operator |
-| REF-156 | FILE-156 | /api/v1/introspect/orchestrator/recon-refresh.ts | Read-only operator |
 | REF-157 | FILE-157 | /api/v1/introspect/providers/adapter.ts | Read-only operator |
 | REF-158 | FILE-158 | /api/v1/introspect/providers/agent.ts | Read-only operator |
 | REF-159 | FILE-159 | /api/v1/introspect/providers/budget.ts | Read-only operator |
@@ -515,18 +474,8 @@ All rows use authenticated GET and return the FileReflection shape with nullable
 | REF-189 | FILE-189 | /api/v1/introspect/strategies/builtin/volume-spike.ts | Read-only operator |
 | REF-190 | FILE-190 | /api/v1/introspect/strategies/builtin/whale-accum.ts | Read-only operator |
 | REF-191 | FILE-191 | /api/v1/introspect/strategies/builtins.ts | Read-only operator |
-| REF-192 | FILE-192 | /api/v1/introspect/strategies/evidence.ts | Read-only operator |
 | REF-193 | FILE-193 | /api/v1/introspect/strategies/registry.ts | Read-only operator |
 | REF-194 | FILE-194 | /api/v1/introspect/strategies/strategy.ts | Read-only operator |
-| REF-195 | FILE-195 | /api/v1/introspect/tools/dexscreener.ts | Read-only operator |
-| REF-196 | FILE-196 | /api/v1/introspect/tools/discovery.ts | Read-only operator |
-| REF-197 | FILE-197 | /api/v1/introspect/tools/geckoterminal.ts | Read-only operator |
-| REF-198 | FILE-198 | /api/v1/introspect/tools/goplus.ts | Read-only operator |
-| REF-199 | FILE-199 | /api/v1/introspect/tools/honeypot-is.ts | Read-only operator |
-| REF-200 | FILE-200 | /api/v1/introspect/tools/recon-action.ts | Read-only operator |
-| REF-201 | FILE-201 | /api/v1/introspect/tools/recon-evidence.ts | Read-only operator |
-| REF-202 | FILE-202 | /api/v1/introspect/tools/rugcheck-xyz.ts | Read-only operator |
-| REF-203 | FILE-203 | /api/v1/introspect/tools/social.ts | Read-only operator |
 | REF-204 | FILE-204 | /api/v1/introspect/wallet/broadcast.ts | Read-only operator |
 | REF-205 | FILE-205 | /api/v1/introspect/wallet/config.ts | Read-only operator |
 | REF-206 | FILE-206 | /api/v1/introspect/wallet/confirm.ts | Read-only operator |
@@ -557,7 +506,6 @@ All rows use authenticated GET and return the FileReflection shape with nullable
 | REF-231 | FILE-231 | /api/v1/introspect/tests/integration/phase3-controls.test.ts | Read-only operator |
 | REF-232 | FILE-232 | /api/v1/introspect/tests/integration/pipeline-smoke.test.ts | Read-only operator |
 | REF-233 | FILE-233 | /api/v1/introspect/tests/integration/provider-failover.test.ts | Read-only operator |
-| REF-234 | FILE-234 | /api/v1/introspect/tests/integration/recon-b-with-fixtures.test.ts | Read-only operator |
 | REF-235 | FILE-235 | /api/v1/introspect/tests/integration/simulation.test.ts | Read-only operator |
 | REF-236 | FILE-236 | /api/v1/introspect/tests/integration/strategies-only.test.ts | Read-only operator |
 | REF-237 | FILE-237 | /api/v1/introspect/tests/integration/wallet-overview.test.ts | Read-only operator |
@@ -584,11 +532,7 @@ All rows use authenticated GET and return the FileReflection shape with nullable
 | REF-258 | FILE-258 | /api/v1/introspect/tests/unit/operational-logging.test.ts | Read-only operator |
 | REF-259 | FILE-259 | /api/v1/introspect/tests/unit/prompt-prefix-stable.test.ts | Read-only operator |
 | REF-260 | FILE-260 | /api/v1/introspect/tests/unit/provider-adapter.test.ts | Read-only operator |
-| REF-261 | FILE-261 | /api/v1/introspect/tests/unit/recon-a-scope.test.ts | Read-only operator |
-| REF-262 | FILE-262 | /api/v1/introspect/tests/unit/recon-a.test.ts | Read-only operator |
 | REF-263 | FILE-263 | /api/v1/introspect/tests/unit/recon-b-handoff.test.ts | Read-only operator |
-| REF-264 | FILE-264 | /api/v1/introspect/tests/unit/recon-b.test.ts | Read-only operator |
-| REF-265 | FILE-265 | /api/v1/introspect/tests/unit/recon-c.test.ts | Read-only operator |
 | REF-266 | FILE-266 | /api/v1/introspect/tests/unit/response-cache.test.ts | Read-only operator |
 | REF-267 | FILE-267 | /api/v1/introspect/tests/unit/risk-config-journal.test.ts | Read-only operator |
 | REF-268 | FILE-268 | /api/v1/introspect/tests/unit/router-cost-first.test.ts | Read-only operator |
@@ -685,17 +629,13 @@ Existing parameters come from the approved contract or router. Proposed paramete
 | CTL-066 | POST /api/v1/agents/:id/enable | Agent id, expected_revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-108 | Proposed runtime capability |
 | CTL-067 | POST /api/v1/agents/:id/disable | Agent id, expected_revision; core safety agents ineligible | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-108 | Proposed runtime capability |
 | CTL-068 | PATCH /api/v1/agents/:id/params | Agent id, typed allowed params, expected_revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-108 | Proposed runtime capability |
-| CTL-069 | POST /api/v1/cache/recon/clear | Explicit chain/scope | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-119 | Proposed runtime capability |
-| CTL-070 | POST /api/v1/cache/recon/invalidate | Canonical chain and token | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-119 | Proposed runtime capability |
 | CTL-071 | PUT /api/v1/cache/recon/ttl | Bounded ttl_ms, expected_revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-120 | Proposed runtime capability |
 | CTL-072 | PUT /api/v1/chains/:id/allocation | Chain id, allocation_pct, expected_revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-121 | Proposed runtime capability |
 | CTL-073 | PUT /api/v1/chains/:id/memecoin-filter | Chain id, enabled, expected_revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-121 | Proposed runtime capability |
-| CTL-074 | PATCH /api/v1/config/non-secret | Known typed runtime keys, expected_revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-011 | Proposed runtime capability |
 | CTL-075 | PUT /api/v1/exits/policy | ExitPolicy and expected_revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-136 | Proposed runtime capability |
 | CTL-076 | PUT /api/v1/live/publisher/interval | Bounded interval_ms, expected_revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-139 | Proposed runtime capability |
 | CTL-077 | PUT /api/v1/orchestrator/interval | Bounded interval_ms, expected_revision; preserve deploy heartbeat semantics | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-154 | Proposed runtime capability |
 | CTL-078 | POST /api/v1/orchestrator/reconcile | Existing pending transaction or bounded scope; observe only | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-206 | Proposed runtime capability |
-| CTL-079 | POST /api/v1/orchestrator/recon/refresh | Canonical chain and token filter | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-156 | Proposed runtime capability |
 | CTL-080 | PUT /api/v1/providers/:id/budget | Provider id, bounded daily budget, expected_revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-159 | Proposed runtime capability |
 | CTL-081 | POST /api/v1/state/equity/refresh | None | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-163 | Proposed runtime capability |
 | CTL-082 | PUT /api/v1/wallet/limits | Validated limits and expected revision | 202 Receipt; 200 replay with original request_id | Scope + recent MFA | FILE-208 | Proposed runtime capability |
@@ -717,11 +657,6 @@ Existing parameters come from the approved contract or router. Proposed paramete
 | CTL-098 | POST /api/v1/introspect/schemas/mode-config.ts/invoke | value validated with pinned Zod schema | 200 validated result | Read-only operator | FILE-091 | Proposed validation only |
 | CTL-099 | POST /api/v1/introspect/schemas/budget.ts/invoke | value validated with pinned Zod schema | 200 validated result | Read-only operator | FILE-082 | Proposed validation only |
 | CTL-100 | POST /api/v1/introspect/schemas/exit-policy.ts/invoke | value validated with pinned Zod schema | 200 validated result | Read-only operator | FILE-088 | Proposed validation only |
-| CTL-101 | POST /api/v1/tools/dexscreener | Canonical chain and token/pair where required; rate-limited | 200 sanitized provider result | Operator | FILE-195 | Proposed bounded provider read |
-| CTL-102 | POST /api/v1/tools/geckoterminal | Canonical chain and token/pair where required; rate-limited | 200 sanitized provider result | Operator | FILE-197 | Proposed bounded provider read |
-| CTL-103 | POST /api/v1/tools/goplus | Canonical chain and token/pair where required; rate-limited | 200 sanitized provider result | Operator | FILE-198 | Proposed bounded provider read |
-| CTL-104 | POST /api/v1/tools/honeypot-is | Canonical chain and token/pair where required; rate-limited | 200 sanitized provider result | Operator | FILE-199 | Proposed bounded provider read |
-| CTL-105 | POST /api/v1/tools/rugcheck-xyz | Canonical chain and token/pair where required; rate-limited | 200 sanitized provider result | Operator | FILE-202 | Proposed bounded provider read |
 
 ## Table 4 — MCP tools
 
@@ -739,7 +674,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | MCP-008 | REF-008 | introspect_root_nvmrc | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-009 | REF-009 | introspect_root_license | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-010 | REF-010 | introspect_root_readme_md | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-011 | REF-011 | introspect_config_default_json | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-012 | REF-012 | introspect_config_models_json | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-013 | REF-013 | introspect_config_providers_json | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-014 | REF-014 | introspect_deploy_readme_md | Read-only file metadata | fields?, expand?, verbose? |
@@ -812,9 +746,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | MCP-081 | REF-090 | introspect_schemas_logger_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-082 | REF-091 | introspect_schemas_mode_config_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-083 | REF-092 | introspect_schemas_provider_config_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-084 | REF-093 | introspect_schemas_recon_a_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-085 | REF-094 | introspect_schemas_recon_b_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-086 | REF-095 | introspect_schemas_recon_c_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-087 | REF-096 | introspect_schemas_recon_checks_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-088 | REF-097 | introspect_schemas_recon_snapshot_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-089 | REF-098 | introspect_schemas_risk_config_ts | Read-only file metadata | fields?, expand?, verbose? |
@@ -831,14 +762,9 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | MCP-100 | REF-109 | introspect_agents_equity_curve_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-101 | REF-110 | introspect_agents_executor_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-102 | REF-111 | introspect_agents_logger_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-103 | REF-112 | introspect_agents_recon_a_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-104 | REF-113 | introspect_agents_recon_b_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-105 | REF-114 | introspect_agents_recon_c_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-106 | REF-115 | introspect_agents_rug_check_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-107 | REF-116 | introspect_agents_scanner_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-108 | REF-117 | introspect_agents_sizer_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-109 | REF-118 | introspect_cache_merge_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-110 | REF-119 | introspect_cache_recon_cache_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-111 | REF-120 | introspect_cache_ttl_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-112 | REF-121 | introspect_chain_router_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-113 | REF-122 | introspect_config_secrets_ts | Read-only file metadata | fields?, expand?, verbose? |
@@ -875,7 +801,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | MCP-144 | REF-153 | introspect_orchestrator_errors_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-145 | REF-154 | introspect_orchestrator_loop_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-146 | REF-155 | introspect_orchestrator_pipeline_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-147 | REF-156 | introspect_orchestrator_recon_refresh_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-148 | REF-157 | introspect_providers_adapter_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-149 | REF-158 | introspect_providers_agent_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-150 | REF-159 | introspect_providers_budget_ts | Read-only file metadata | fields?, expand?, verbose? |
@@ -911,18 +836,8 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | MCP-180 | REF-189 | introspect_strategies_builtin_volume_spike_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-181 | REF-190 | introspect_strategies_builtin_whale_accum_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-182 | REF-191 | introspect_strategies_builtins_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-183 | REF-192 | introspect_strategies_evidence_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-184 | REF-193 | introspect_strategies_registry_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-185 | REF-194 | introspect_strategies_strategy_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-186 | REF-195 | introspect_tools_dexscreener_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-187 | REF-196 | introspect_tools_discovery_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-188 | REF-197 | introspect_tools_geckoterminal_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-189 | REF-198 | introspect_tools_goplus_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-190 | REF-199 | introspect_tools_honeypot_is_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-191 | REF-200 | introspect_tools_recon_action_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-192 | REF-201 | introspect_tools_recon_evidence_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-193 | REF-202 | introspect_tools_rugcheck_xyz_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-194 | REF-203 | introspect_tools_social_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-195 | REF-204 | introspect_wallet_broadcast_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-196 | REF-205 | introspect_wallet_config_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-197 | REF-206 | introspect_wallet_confirm_ts | Read-only file metadata | fields?, expand?, verbose? |
@@ -949,7 +864,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | MCP-218 | REF-231 | introspect_tests_integration_phase3_controls_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-219 | REF-232 | introspect_tests_integration_pipeline_smoke_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-220 | REF-233 | introspect_tests_integration_provider_failover_test_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-221 | REF-234 | introspect_tests_integration_recon_b_with_fixtures_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-222 | REF-235 | introspect_tests_integration_simulation_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-223 | REF-236 | introspect_tests_integration_strategies_only_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-224 | REF-237 | introspect_tests_integration_wallet_overview_test_ts | Read-only file metadata | fields?, expand?, verbose? |
@@ -976,11 +890,7 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | MCP-245 | REF-258 | introspect_tests_unit_operational_logging_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-246 | REF-259 | introspect_tests_unit_prompt_prefix_stable_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-247 | REF-260 | introspect_tests_unit_provider_adapter_test_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-248 | REF-261 | introspect_tests_unit_recon_a_scope_test_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-249 | REF-262 | introspect_tests_unit_recon_a_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-250 | REF-263 | introspect_tests_unit_recon_b_handoff_test_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-251 | REF-264 | introspect_tests_unit_recon_b_test_ts | Read-only file metadata | fields?, expand?, verbose? |
-| MCP-252 | REF-265 | introspect_tests_unit_recon_c_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-253 | REF-266 | introspect_tests_unit_response_cache_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-254 | REF-267 | introspect_tests_unit_risk_config_journal_test_ts | Read-only file metadata | fields?, expand?, verbose? |
 | MCP-255 | REF-268 | introspect_tests_unit_router_cost_first_test_ts | Read-only file metadata | fields?, expand?, verbose? |
@@ -1069,17 +979,13 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | MCP-338 | CTL-066 | queue_agents_id_enable | Runtime command; opt-in + MFA | Agent id, expected_revision |
 | MCP-339 | CTL-067 | queue_agents_id_disable | Runtime command; opt-in + MFA | Agent id, expected_revision; core safety agents ineligible |
 | MCP-340 | CTL-068 | update_agents_id_params | Runtime command; opt-in + MFA | Agent id, typed allowed params, expected_revision |
-| MCP-341 | CTL-069 | queue_cache_recon_clear | Runtime command; opt-in + MFA | Explicit chain/scope |
-| MCP-342 | CTL-070 | queue_cache_recon_invalidate | Runtime command; opt-in + MFA | Canonical chain and token |
 | MCP-343 | CTL-071 | update_cache_recon_ttl | Runtime command; opt-in + MFA | Bounded ttl_ms, expected_revision |
 | MCP-344 | CTL-072 | update_chains_id_allocation | Runtime command; opt-in + MFA | Chain id, allocation_pct, expected_revision |
 | MCP-345 | CTL-073 | update_chains_id_memecoin_filter | Runtime command; opt-in + MFA | Chain id, enabled, expected_revision |
-| MCP-346 | CTL-074 | update_config_non_secret | Runtime command; opt-in + MFA | Known typed runtime keys, expected_revision |
 | MCP-347 | CTL-075 | update_exits_policy | Runtime command; opt-in + MFA | ExitPolicy and expected_revision |
 | MCP-348 | CTL-076 | update_live_publisher_interval | Runtime command; opt-in + MFA | Bounded interval_ms, expected_revision |
 | MCP-349 | CTL-077 | update_orchestrator_interval | Runtime command; opt-in + MFA | Bounded interval_ms, expected_revision; preserve deploy heartbeat semantics |
 | MCP-350 | CTL-078 | queue_orchestrator_reconcile | Runtime command; opt-in + MFA | Existing pending transaction or bounded scope; observe only |
-| MCP-351 | CTL-079 | queue_orchestrator_recon_refresh | Runtime command; opt-in + MFA | Canonical chain and token filter |
 | MCP-352 | CTL-080 | update_providers_id_budget | Runtime command; opt-in + MFA | Provider id, bounded daily budget, expected_revision |
 | MCP-353 | CTL-081 | queue_state_equity_refresh | Runtime command; opt-in + MFA | None |
 | MCP-354 | CTL-082 | update_wallet_limits | Runtime command; opt-in + MFA | Validated limits and expected revision |
@@ -1101,11 +1007,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | MCP-370 | CTL-098 | invoke_introspect_schemas_mode_config_ts_invoke | Read-only response | value validated with pinned Zod schema |
 | MCP-371 | CTL-099 | invoke_introspect_schemas_budget_ts_invoke | Read-only response | value validated with pinned Zod schema |
 | MCP-372 | CTL-100 | invoke_introspect_schemas_exit_policy_ts_invoke | Read-only response | value validated with pinned Zod schema |
-| MCP-373 | CTL-101 | read_tools_dexscreener | Read-only response; external provider quota | Canonical chain and token/pair where required; rate-limited |
-| MCP-374 | CTL-102 | read_tools_geckoterminal | Read-only response; external provider quota | Canonical chain and token/pair where required; rate-limited |
-| MCP-375 | CTL-103 | read_tools_goplus | Read-only response; external provider quota | Canonical chain and token/pair where required; rate-limited |
-| MCP-376 | CTL-104 | read_tools_honeypot_is | Read-only response; external provider quota | Canonical chain and token/pair where required; rate-limited |
-| MCP-377 | CTL-105 | read_tools_rugcheck_xyz | Read-only response; external provider quota | Canonical chain and token/pair where required; rate-limited |
 
 | MCP-378 | CTL-065 | get_internal_health | Read-only health projection | None |
 
@@ -1123,7 +1024,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-008 | FILE-008 | REF-008 | MCP-008 |
 | TRC-009 | FILE-009 | REF-009 | MCP-009 |
 | TRC-010 | FILE-010 | REF-010 | MCP-010 |
-| TRC-011 | FILE-011 | REF-011 | MCP-011 |
 | TRC-012 | FILE-012 | REF-012 | MCP-012 |
 | TRC-013 | FILE-013 | REF-013 | MCP-013 |
 | TRC-014 | FILE-014 | REF-014 | MCP-014 |
@@ -1187,9 +1087,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-072 | FILE-072 | REF-072 | Exception: signer or prompt |
 | TRC-073 | FILE-073 | REF-073 | Exception: signer or prompt |
 | TRC-074 | FILE-074 | REF-074 | Exception: signer or prompt |
-| TRC-075 | FILE-075 | REF-075 | Exception: signer or prompt |
-| TRC-076 | FILE-076 | REF-076 | Exception: signer or prompt |
-| TRC-077 | FILE-077 | REF-077 | Exception: signer or prompt |
 | TRC-078 | FILE-078 | REF-078 | Exception: signer or prompt |
 | TRC-079 | FILE-079 | REF-079 | Exception: signer or prompt |
 | TRC-080 | FILE-080 | REF-080 | Exception: signer or prompt |
@@ -1205,9 +1102,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-090 | FILE-090 | REF-090 | MCP-081 |
 | TRC-091 | FILE-091 | REF-091 | MCP-082 |
 | TRC-092 | FILE-092 | REF-092 | MCP-083 |
-| TRC-093 | FILE-093 | REF-093 | MCP-084 |
-| TRC-094 | FILE-094 | REF-094 | MCP-085 |
-| TRC-095 | FILE-095 | REF-095 | MCP-086 |
 | TRC-096 | FILE-096 | REF-096 | MCP-087 |
 | TRC-097 | FILE-097 | REF-097 | MCP-088 |
 | TRC-098 | FILE-098 | REF-098 | MCP-089 |
@@ -1224,14 +1118,9 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-109 | FILE-109 | REF-109 | MCP-100 |
 | TRC-110 | FILE-110 | REF-110 | MCP-101 |
 | TRC-111 | FILE-111 | REF-111 | MCP-102 |
-| TRC-112 | FILE-112 | REF-112 | MCP-103 |
-| TRC-113 | FILE-113 | REF-113 | MCP-104 |
-| TRC-114 | FILE-114 | REF-114 | MCP-105 |
 | TRC-115 | FILE-115 | REF-115 | MCP-106 |
 | TRC-116 | FILE-116 | REF-116 | MCP-107 |
 | TRC-117 | FILE-117 | REF-117 | MCP-108 |
-| TRC-118 | FILE-118 | REF-118 | MCP-109 |
-| TRC-119 | FILE-119 | REF-119 | MCP-110 |
 | TRC-120 | FILE-120 | REF-120 | MCP-111 |
 | TRC-121 | FILE-121 | REF-121 | MCP-112 |
 | TRC-122 | FILE-122 | REF-122 | MCP-113 |
@@ -1268,7 +1157,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-153 | FILE-153 | REF-153 | MCP-144 |
 | TRC-154 | FILE-154 | REF-154 | MCP-145 |
 | TRC-155 | FILE-155 | REF-155 | MCP-146 |
-| TRC-156 | FILE-156 | REF-156 | MCP-147 |
 | TRC-157 | FILE-157 | REF-157 | MCP-148 |
 | TRC-158 | FILE-158 | REF-158 | MCP-149 |
 | TRC-159 | FILE-159 | REF-159 | MCP-150 |
@@ -1304,18 +1192,8 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-189 | FILE-189 | REF-189 | MCP-180 |
 | TRC-190 | FILE-190 | REF-190 | MCP-181 |
 | TRC-191 | FILE-191 | REF-191 | MCP-182 |
-| TRC-192 | FILE-192 | REF-192 | MCP-183 |
 | TRC-193 | FILE-193 | REF-193 | MCP-184 |
 | TRC-194 | FILE-194 | REF-194 | MCP-185 |
-| TRC-195 | FILE-195 | REF-195 | MCP-186 |
-| TRC-196 | FILE-196 | REF-196 | MCP-187 |
-| TRC-197 | FILE-197 | REF-197 | MCP-188 |
-| TRC-198 | FILE-198 | REF-198 | MCP-189 |
-| TRC-199 | FILE-199 | REF-199 | MCP-190 |
-| TRC-200 | FILE-200 | REF-200 | MCP-191 |
-| TRC-201 | FILE-201 | REF-201 | MCP-192 |
-| TRC-202 | FILE-202 | REF-202 | MCP-193 |
-| TRC-203 | FILE-203 | REF-203 | MCP-194 |
 | TRC-204 | FILE-204 | REF-204 | MCP-195 |
 | TRC-205 | FILE-205 | REF-205 | MCP-196 |
 | TRC-206 | FILE-206 | REF-206 | MCP-197 |
@@ -1346,7 +1224,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-231 | FILE-231 | REF-231 | MCP-218 |
 | TRC-232 | FILE-232 | REF-232 | MCP-219 |
 | TRC-233 | FILE-233 | REF-233 | MCP-220 |
-| TRC-234 | FILE-234 | REF-234 | MCP-221 |
 | TRC-235 | FILE-235 | REF-235 | MCP-222 |
 | TRC-236 | FILE-236 | REF-236 | MCP-223 |
 | TRC-237 | FILE-237 | REF-237 | MCP-224 |
@@ -1373,11 +1250,7 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-258 | FILE-258 | REF-258 | MCP-245 |
 | TRC-259 | FILE-259 | REF-259 | MCP-246 |
 | TRC-260 | FILE-260 | REF-260 | MCP-247 |
-| TRC-261 | FILE-261 | REF-261 | MCP-248 |
-| TRC-262 | FILE-262 | REF-262 | MCP-249 |
 | TRC-263 | FILE-263 | REF-263 | MCP-250 |
-| TRC-264 | FILE-264 | REF-264 | MCP-251 |
-| TRC-265 | FILE-265 | REF-265 | MCP-252 |
 | TRC-266 | FILE-266 | REF-266 | MCP-253 |
 | TRC-267 | FILE-267 | REF-267 | MCP-254 |
 | TRC-268 | FILE-268 | REF-268 | MCP-255 |
@@ -1467,17 +1340,13 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-352 | FILE-108 | CTL-066 | MCP-338 |
 | TRC-353 | FILE-108 | CTL-067 | MCP-339 |
 | TRC-354 | FILE-108 | CTL-068 | MCP-340 |
-| TRC-355 | FILE-119 | CTL-069 | MCP-341 |
-| TRC-356 | FILE-119 | CTL-070 | MCP-342 |
 | TRC-357 | FILE-120 | CTL-071 | MCP-343 |
 | TRC-358 | FILE-121 | CTL-072 | MCP-344 |
 | TRC-359 | FILE-121 | CTL-073 | MCP-345 |
-| TRC-360 | FILE-011 | CTL-074 | MCP-346 |
 | TRC-361 | FILE-136 | CTL-075 | MCP-347 |
 | TRC-362 | FILE-139 | CTL-076 | MCP-348 |
 | TRC-363 | FILE-154 | CTL-077 | MCP-349 |
 | TRC-364 | FILE-206 | CTL-078 | MCP-350 |
-| TRC-365 | FILE-156 | CTL-079 | MCP-351 |
 | TRC-366 | FILE-159 | CTL-080 | MCP-352 |
 | TRC-367 | FILE-163 | CTL-081 | MCP-353 |
 | TRC-368 | FILE-208 | CTL-082 | MCP-354 |
@@ -1499,11 +1368,6 @@ The rows below describe the proposed complete mapping. Existing deployed MCP nam
 | TRC-384 | FILE-091 | CTL-098 | MCP-370 |
 | TRC-385 | FILE-082 | CTL-099 | MCP-371 |
 | TRC-386 | FILE-088 | CTL-100 | MCP-372 |
-| TRC-387 | FILE-195 | CTL-101 | MCP-373 |
-| TRC-388 | FILE-197 | CTL-102 | MCP-374 |
-| TRC-389 | FILE-198 | CTL-103 | MCP-375 |
-| TRC-390 | FILE-199 | CTL-104 | MCP-376 |
-| TRC-391 | FILE-202 | CTL-105 | MCP-377 |
 
 ## Approval
 

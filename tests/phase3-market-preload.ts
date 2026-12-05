@@ -1,19 +1,19 @@
-import { id,securityProvider } from "./agent-fixture.js";
+import { id } from "./agent-fixture.js";
+import { candidateFixture } from "./phase3-fixture.js";
 
-const started=Date.now();
-globalThis.fetch=async (url,options)=>{
-  const address=String(url);
-  if (address.includes("api.geckoterminal.com")) {
-    return Response.json({data:{attributes:{address:id.pair,reserve_in_usd:"100000",volume_usd:{h1:"20000"},
-      pool_created_at:new Date(started-900_000).toISOString()},
-    relationships:{base_token:{data:{id:"base_"+id.token}}}}});
-  }
-  if(address.includes("api.dexscreener.com")) {
-    return Response.json({pairs:[{chainId:"base",pairAddress:id.pair,baseToken:{address:id.token},
-      priceUsd:"2",volume:{h1:20000,h24:24000},liquidity:{usd:100000}}]});
-  }
-  if (address.includes("api.gopluslabs.io") || address.includes("api.honeypot.is")) {
-    return securityProvider(url,options);
+globalThis.fetch=async url=>{
+  const request=new URL(String(url));
+  if (request.hostname==="collector" || request.hostname==="127.0.0.1") {
+    const parts=request.pathname.split("/");
+    const chain=parts[3];
+    if (parts[1]==="v4" && parts[2]==="candidates") {
+      if (parts.length===4) return Response.json({version:4,chain,items:[]});
+      if (parts[4]===id.pair && parts[5]===id.token && chain===id.chain) {
+        const {identity:_,...candidate}=candidateFixture();
+        return Response.json({version:4,identity:{chain,pool:id.pair,asset:id.token},candidate});
+      }
+    }
+    return new Response(null,{status:503});
   }
   process.stderr.write("Unexpected external request\n");
   process.exit(71);

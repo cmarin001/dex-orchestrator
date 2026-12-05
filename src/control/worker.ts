@@ -3,9 +3,9 @@ import { ownerActor, type OwnerGrant, type GrantBinding } from "./owner-grant.js
 import { isClose } from "../logging/types.js";
 import { z } from "zod";
 import { executionAttribution, type ExecutionAttribution } from "./owner-contract.js";
-import { reconKey, targetKey } from "../cache/merge.js";
+import { reconKey, targetKey } from "../market-data/identity.js";
 import { handoff, tradeKey, type Target } from "../../schemas/common.js";
-import type { ReconStore } from "../cache/contract.js";
+import type { Rejections } from "./rejections.js";
 import type { Audit } from "../logging/logger.js";
 import type { JournalEvent } from "../logging/types.js";
 import type { Positions } from "../state/positions.js";
@@ -101,7 +101,7 @@ export class WorkerControls {
   get liveExitEnabled() { return this.liveConfigured && this.signerState !== "disarmed"; }
   readonly exits = new Set<string>();
   private readonly completed = new Set<string>();
-  constructor(private inbox: Inbox, private riskPath: string, private cache: ReconStore, private audit: Audit,
+  constructor(private inbox: Inbox, private riskPath: string, private cache: Rejections, private audit: Audit,
     private readonly liveConfigured = false, private readonly plane?:ControlPlane, private readonly revisions?:ConfigJournals,
     private readonly sessionId?:string, private readonly ownerGrant?:Pick<OwnerGrant,"permits">) { this.safety = new SafetyGate(inbox.path); }
   private apply(command: Command) {

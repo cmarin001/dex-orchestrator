@@ -2,7 +2,7 @@ import type { ExecutorInput } from "../../schemas/executor.js";
 import type { SigningRequest } from "../exec/signer.js";
 import { log, withLogContext } from "../logging/operational.js";
 import { CandidateError } from "../orchestrator/errors.js";
-import { evmChainIds } from "../tools/goplus.js";
+import { evmNetworks } from "../domain/networks.js";
 import type { Handoff } from "../../schemas/common.js";
 import { executorInput, executorSchema } from "../../schemas/executor.js";
 import { matchesIdentity } from "./call.js";
@@ -63,7 +63,7 @@ export async function signApprovedTransaction(
   const matchesChain =
     request.chain === "solana"
       ? chain === "solana"
-      : chain !== "solana" && request.transaction.chainId === evmChainIds[chain];
+      : chain !== "solana" && request.transaction.chainId === evmNetworks[chain].chainId;
   if (!matchesChain) {
     log("warn", "signer.rejected", { run_id: recommendation.run_id, reason: "chain_mismatch" });
     throw new CandidateError("Signing request chain differs from approval");

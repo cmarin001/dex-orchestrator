@@ -1,15 +1,14 @@
 import { scanner } from "../agents/scanner.js";
-import { targetKey } from "../cache/merge.js";
+import { targetKey } from "../market-data/identity.js";
 import type { ScannerRow } from "../../schemas/scanner.js";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ProviderError } from "../providers/types.js";
-import type { MarketMarkProvider } from "../market-data/contract.js";
-import type { Target } from "../../schemas/common.js";
-import type { ReconStore } from "../cache/contract.js";
+import type { CandidateFeed, Merged } from "../market-data/candidate.js";
+import type { Rejections } from "../control/rejections.js";
+import { chainSchema, type Target } from "../../schemas/common.js";
 import { elapsed, failureKind, log, startTimer, withLogContext } from "../logging/operational.js";
 import { CandidateError, SystemError } from "./errors.js";
-import type { DiscoveryScope } from "../tools/discovery.js";
 import { runCandidate, scannerLimits } from "./pipeline.js";
 import type { Pipeline } from "./pipeline.js";
 import type { RunOwnerCommand, WorkerControls } from "../control/worker.js";
@@ -20,19 +19,15 @@ export interface LoopOptions {
   intervalMs: number;
   breakerFailures: number;
   breakerCooldownMs: number;
-  discovery?: DiscoveryScope;
-  collectorMarkPilot?: boolean;
-  goPlusAccessToken?: string;
-  social?: {x?:string;reddit?:string;subreddit?:string};
-  etherscanApiKey?: string;
-  marks?: MarketMarkProvider;
+  discover?: boolean;
+  feed: CandidateFeed;
 }
 
 export async function runLoop(
   options: LoopOptions,
   pipeline: Pipeline,
   signal: AbortSignal,
-  cache: ReconStore,
+  cache: Rejections,
   controls?: WorkerControls,
   runOwner?: RunOwnerCommand,
 ): Promise<void> {
@@ -45,34 +40,45 @@ export async function runLoop(
     let delay = options.intervalMs;
     let breakerUntil: number | null = null;
     await pipeline.deployment?.acknowledge();
-    const previousWatchlist = options.watched?.();
     await controls?.drain(pipeline.positions, runOwner);
     if (controls?.restartRequested) return;
-    if (previousWatchlist && options.watched) {
-      const current = new Set(options.watched().map(targetKey));
-      for (const target of previousWatchlist) {
-        if (!current.has(targetKey(target)) && !pipeline.positions.get(target)) cache.remove(target);
-      }
-    }
     await pipeline.mode?.beginCycle(started);
     await pipeline.live?.reconcile();
-    if (options.collectorMarkPilot) {
-      await pipeline.audit({stage:"collector_ingest",status:"skipped",gaps:["feed_entries_not_ready"]});
-    }
-    const targets = cache.list().filter(target=>!pipeline.mode || pipeline.mode.chain.enabledChains.includes(target.chain));
+    const watched = options.watched?.() ?? options.targets;
+    const chains = chainSchema.options.filter(chain => pipeline.mode ? pipeline.mode.chain.enabledChains.includes(chain) : watched.some(row=>row.chain===chain));
     const run_id = randomUUID();
-    const snapshots = new Map<string, ReturnType<ReconStore["read"]>>();
-    for (const target of targets) {
-      const identity = { ...target, run_id };
-      try {
-        const snapshot=cache.read(identity);
-        pipeline.mode?.observe(snapshot);
-        snapshots.set(targetKey(target),snapshot);
-      } catch (error) {
-        if (!(error instanceof CandidateError)) throw error;
-        await pipeline.audit({ identity, stage: "merge", status: "failed", gaps: [error.message] });
+    const batches = await Promise.all(chains.map(async chain=>{
+      let discovered: readonly Target[] = [];
+      if (options.discover) {
+        try {
+          discovered = await options.feed.discover(chain,signal);
+          await pipeline.audit({stage:"collector_discovery",status:"ok",gaps:[],detail:{chain,count:discovered.length}});
+        } catch (error) {
+          if (!(error instanceof CandidateError)) throw error;
+          await pipeline.audit({stage:"collector_ingest",status:"skipped",gaps:[error.message],detail:{chain}});
+        }
       }
-    }
+      const selected = new Map<string,Target>();
+      for (const target of [...watched.filter(target=>target.chain===chain),...discovered]) selected.set(targetKey(target),target);
+      const outcomes: Merged[] = [];
+      // Keep independent chains concurrent and bound per-chain requests.
+      for (const target of [...selected.values()].slice(0,24)) {
+        if (signal.aborted) break;
+        if (cache.isRejected(target)) continue;
+        const identity = {...target,run_id};
+        try {
+          const snapshot = await options.feed.candidate(identity,signal);
+          pipeline.mode?.observe(snapshot);
+          outcomes.push(snapshot);
+        } catch (error) {
+          if (!(error instanceof CandidateError)) throw error;
+          await pipeline.audit({identity,stage:"collector_ingest",status:"skipped",gaps:[error.message]});
+        }
+      }
+      return outcomes;
+    }));
+    const snapshots = new Map(batches.flat().map(snapshot=>[targetKey(snapshot.identity),snapshot]));
+    const targets = [...snapshots.values()].map(snapshot=>snapshot.identity);
     let ranking: Map<string, ScannerRow> | undefined;
     for (const [token, until] of seen) if (until <= started) seen.delete(token);
     const feed = [...snapshots.values()].flatMap((snapshot) => {

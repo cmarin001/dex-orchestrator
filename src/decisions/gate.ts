@@ -1,6 +1,6 @@
 import type { Audit } from "../logging/logger.js";
 import { elapsed, log, startTimer } from "../logging/operational.js";
-import type { Merged } from "../cache/merge.js";
+import type { Merged } from "../market-data/candidate.js";
 import type { DecisionProvider } from "./contract.js";
 import { validateDecision } from "./contract.js";
 import { ProviderError } from "../providers/types.js";

@@ -124,17 +124,13 @@ test("paused discretionary exits preserve stop-loss and manual execution in the 
       exit_policy: { mode: "stop_loss" as const, stop_loss_bps: 100, entry_at: Date.now() - 1000,
         entry_price: 2, min_profit_bps_for_exit: 25, max_hold_sec: 3600, timeout_ladder: config.timeout_ladder } };
     f.pipeline.positions.record(position);
-    scope.mock.method(globalThis, "fetch", async () => Response.json({ pairs: [{
-      chainId: position.chain, pairAddress: position.pair, baseToken: { address: position.token },
-      priceUsd: String(price), liquidity: { usd: 100_000 },
-    }] }));
     const proposal = scope.mock.method(f.runtime, "exitSignal", async (_identity: typeof identity, allowed: boolean) => ({ allowed: true, exit: allowed }));
     let marks = 0;
     await watchPositions(f.pipeline.positions, f.pipeline.equity, async event => {
       await f.audit(event);
       if (event.status === "paper_close" || (event.stage === "position_mark" && ++marks > 1)) controller.abort();
     }, controller.signal, localAgent, 1, new Set(manual ? [tradeKey(position)] : []),
-    undefined, undefined, f.runtime, () => false, () => true);
+    undefined, undefined, f.runtime, () => false, () => true, {async mark(){return {price_usd:price,source:"fixture"};}});
     assert.equal(f.events.find(event => event.status === "paper_close")?.close?.exit_reason ?? null, expected);
     assert.equal(f.pipeline.positions.count, expected === null ? 1 : 0);
     if (!manual) assert.equal(proposal.mock.calls[0]?.arguments[1], false);

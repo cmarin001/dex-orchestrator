@@ -17,7 +17,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Keypair } from "@solana/web3.js";
 import { tradeKey, type Target } from "../../schemas/common.js";
-import { ReconCache } from "../../src/cache/recon-cache.js";
+import { ReconCache } from "../support/recon-cache.js";
 import { commandSchema, Inbox } from "../../src/control/commands.js";
 import { OwnerGrant } from "../../src/control/owner-grant.js";
 import { ownerInputs } from "../../src/control/owner-contract.js";
@@ -121,7 +121,7 @@ async function fixture(t:TestContext, target: Target, startDisabled = false, liv
     const pipeline: Pipeline = {audit,positions,equity:new Equity(100_000),call:localAgent,mode:new ModeRuntime(plane,localAgent),
       maxOpenPositions:5,maxPositionBps:100,exitMode:"profit_only",executionMode:liveConfigured ? "live" : "paper",
       entriesBlocked:() => controls.paused,riskSnapshot:readRisk,riskConfig:async () => (await readRisk()).config};
-    const runOwner = ownerWorker({pipeline,cache,marks,controls,auditPath:paths.auditPath,signal:abort.signal});
+    const runOwner = ownerWorker({pipeline,cache,feed:{candidate:async identity=>cache.read(identity)},marks,controls,auditPath:paths.auditPath,signal:abort.signal});
     return {pipeline,controls,journal,positions,drain:() => controls.drain(positions,runOwner)};
   }
   return {paths,control,worker,audit,abort,marks,call,client,url,dir,grantPath,binding,grant,switchAccess};
