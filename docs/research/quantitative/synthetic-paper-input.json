@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "basis": "synthetic_stress",
+  "market": { "venue": "fixture", "condition": "binary-1", "up": "up-token", "down": "down-token", "rulesSource": "synthetic:binary-rules-v1", "closesAt": 1000,
+    "possiblePayouts": [{ "up": "1000000", "down": "0" }, { "up": "0", "down": "1000000" }, { "up": "500000", "down": "500000" }] },
+  "limits": { "capital": "5000000", "feeReserve": "100000", "maxResidual": "2000000", "latencyMs": 20,
+    "maxBookAgeMs": 10, "feeRate": "50000", "attemptCost": "1000", "redemptionCost": "5000" },
+  "asOf": 1500,
+  "events": [
+    { "type": "order", "id": "buy-up", "at": 10, "source": "synthetic:intent-up", "outcome": "up", "quantity": "2000000", "limit": "410000", "expiresAt": 500 },
+    { "type": "book", "id": "up-1", "at": 39, "observedAt": 31, "source": "synthetic:book-up", "venue": "fixture", "condition": "binary-1", "asset": "up-token",
+      "asks": [{ "price": "400000", "quantity": "1500000" }, { "price": "420000", "quantity": "1000000" }] },
+    { "type": "order", "id": "buy-down", "at": 50, "source": "synthetic:intent-down", "outcome": "down", "quantity": "1500000", "limit": "500000", "expiresAt": 500 },
+    { "type": "book", "id": "down-1", "at": 73, "observedAt": 71, "source": "synthetic:book-down", "venue": "fixture", "condition": "binary-1", "asset": "down-token",
+      "asks": [{ "price": "480000", "quantity": "1000000" }] },
+    { "type": "settlement", "at": 1200, "source": "synthetic:settlement", "payout": { "up": "0", "down": "1000000" } },
+    { "type": "redemption", "at": 1400, "source": "synthetic:redemption" }
+  ]
+}

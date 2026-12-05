@@ -95,6 +95,10 @@ export class MomentumPositions {
     return (this.cooldowns.get(reconKey(target)) ?? 0)>at;
   }
 
+  preview(position:Position, at:number) {
+    return advanceMomentum(position,initialMonitor(position),this.evidence.get(targetKey(position),at),at,false).quote;
+  }
+
   async check(position:Position, at:number, forced:boolean,audit:Audit,allowDiscretionary=true) {
     const previous=this.states.get(tradeKey(position)) ?? initialMonitor(position);
     const input=this.evidence.get(targetKey(position),at);

@@ -1,3 +1,4 @@
+import type { GrantBinding } from "./owner-grant.js";
 import { createHash, randomUUID } from "node:crypto";
 import { signalRecord } from "../../schemas/control-plane.js";
 import type { Phase3Command, SignalRecord } from "../../schemas/control-plane.js";
@@ -11,7 +12,7 @@ import type { Registry } from "../strategies/registry.js";
 import type { Budget } from "../providers/budget.js";
 
 type Status = "pending"|"approved"|"rejected"|"expired"|"used"|"observed";
-type Tracked = SignalRecord & {state:Status};
+type Tracked = SignalRecord & {state:Status; grant?:GrantBinding};
 
 export class ControlPlane {
   private readonly signals=new Map<string,Tracked>();
@@ -30,14 +31,14 @@ export class ControlPlane {
       payoff:gain.length && losses.length ? (gain.reduce((a,b)=>a+b,0)/gain.length)/(Math.abs(losses.reduce((a,b)=>a+b,0))/losses.length) : 0};
   }
   constructor(readonly settings:Settings,readonly registry:Registry,readonly budget:Budget,
-    private audit:Audit,private clock=Date.now,private liveChain?:string) {
+    private audit:Audit,private clock=Date.now,private liveChain?:string,private grantActive?:(grant:GrantBinding)=>boolean) {
     this.orderRevision = createHash("sha256").update(JSON.stringify(settings.policy.order)).digest("hex");
   }
   replay(event:JournalEvent) {
     if (event.close && event.position) this.noteClose(event.position.chain,event.close.proceeds_cents-event.position.cost_cents);
     if (event.stage==="control" && event.status==="ok") {
-      const { action, id } = commandSchema.parse(event.detail);
-      if (action.type === "phase3") this.apply(action.command, id);
+      const { action, id, grant } = commandSchema.parse(event.detail);
+      if (action.type === "phase3") this.apply(action.command, id, grant);
     }
     if (event.stage==="strategy_signal") {
       const row=signalRecord.parse(event.detail);
@@ -71,12 +72,15 @@ export class ControlPlane {
     }
     return null;
   }
-  apply(action: Phase3Command, requestId?: string) {
+  apply(action: Phase3Command, requestId?: string, grant?:GrantBinding) {
     applySetting(this.settings, action);
     if (action.type === "provider_order" && requestId) this.orderRevision = requestId;
     if (action.type==="signal") {
       const signal=this.signals.get(action.id);
-      if (signal) signal.state=action.approve?"approved":"rejected";
+      if (signal) {
+        signal.state=action.approve?"approved":"rejected";
+        signal.grant=grant;
+      }
     }
   }
   async expire() {
@@ -87,14 +91,18 @@ export class ControlPlane {
       }
     }
   }
+  signalPermission(key:string) {
+    const grant = this.signals.get(this.byKey.get(key) ?? "")?.grant;
+    return () => !grant || this.grantActive?.(grant) === true;
+  }
   async signal(key:string,value:Signal,sizeFactor:number,requireApproval:boolean, timeoutSec:number) {
     const previous=this.signals.get(this.byKey.get(key) ?? "");
     if (requireApproval && previous && previous.expires_at>this.clock()) {
-      if (previous.state==="approved" && JSON.stringify(previous.signal)===JSON.stringify(value) &&
+      if (previous.state==="approved" && this.signalPermission(key)() && JSON.stringify(previous.signal)===JSON.stringify(value) &&
           previous.size_factor===sizeFactor) {
         await this.audit({stage:"signal_consumed",status:"ok",gaps:[],detail:previous.id});
         previous.state="used";
-        return previous.expires_at > this.clock();
+        return previous.expires_at > this.clock() && this.signalPermission(key)();
       }
       return false;
     }

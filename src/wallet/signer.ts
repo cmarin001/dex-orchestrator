@@ -1,4 +1,4 @@
-import type { EntryAuthorization } from "../execution/port.js";
+import type { EntryAuthorization, QuoteRequest, SwapQuote } from "../execution/port.js";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { transactionIntentSchema } from "../../schemas/transaction-intent.js";
@@ -14,6 +14,7 @@ import { broadcastSigned } from "./broadcast.js";
 import { confirm } from "./confirm.js";
 
 export interface Signer {
+  quote?(request: QuoteRequest): Promise<SwapQuote>;
   chain: WalletChain;
   address(): Promise<string>;
   simulate(intent: TransactionIntent): Promise<SimulationResult>;
@@ -24,6 +25,7 @@ export interface Signer {
 type Prepared = { simulation: SimulationResult; sign: () => Promise<SignedTx> };
 
 export interface ChainAdapter {
+  quote?(request: QuoteRequest): Promise<SwapQuote>;
   chain: WalletChain;
   address(): Promise<string>;
   prepare(intent: TransactionIntent): Promise<Prepared>;
@@ -173,7 +175,9 @@ export function createSigner(adapter: ChainAdapter, caps: WalletConfig, audit: A
         await record({event:"withheld",run_id,identifier});
         throw error;
       }
-      await broadcastSigned(signed, bytes => adapter.broadcast(bytes));
+      const acknowledged = await broadcastSigned(signed, bytes => adapter.broadcast(bytes));
+      await audit({stage:"wallet_broadcast",status:acknowledged?"ok":"failed",
+        gaps:acknowledged?[]:["broadcast_unacknowledged"],detail:{run_id,tx_hash:signed.id}});
     }
     try {
       if (authorization) {
@@ -196,6 +200,7 @@ export function createSigner(adapter: ChainAdapter, caps: WalletConfig, audit: A
   }
   return {
     chain: adapter.chain,
+    quote: adapter.quote?.bind(adapter),
     address: () => adapter.address(),
     simulate: async intent => (await adapter.prepare(parse(intent))).simulation,
     reconcile(intent) { return enqueue(intent,true); },

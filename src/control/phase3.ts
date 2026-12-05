@@ -1,3 +1,4 @@
+import type { GrantBinding } from "./owner-grant.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { phase3Command, providerOrderFields } from "../../schemas/control-plane.js";
@@ -48,6 +49,15 @@ export const changes={
 } as const;
 export type Change=keyof typeof changes;
 
+export const phase3Writes: ReadonlyArray<readonly [string, Change]> = [
+  ["/mode","set_mode"],["/chain","set_chain_routing"],["/controls/chain","set_chain_routing"],["/budget","set_budget"],
+  ["/controls/providers/order", "queue_controls_providers_order"],
+  ["/providers/:id/enable","enable_provider"],["/providers/:id/disable","disable_provider"],
+  ["/strategies/:id/enable","enable_strategy"],["/strategies/:id/disable","disable_strategy"],
+  ["/strategies/:id/params","update_strategy_params"],["/strategies/reload","reload_strategies"],
+  ["/controls/approve/:id","approve_signal"],["/controls/reject/:id","reject_signal"],
+];
+
 export function createPhase3Api(events:()=>Promise<JournalEvent[]>,inbox:Inbox,budgetPath:string) {
   const budget=new Budget(budgetPath);
   async function state(journal: JournalEvent[]) {
@@ -58,7 +68,7 @@ export function createPhase3Api(events:()=>Promise<JournalEvent[]>,inbox:Inbox,b
     for (const row of journal) plane.replay(row);
     return { settings, registry, plane };
   }
-  async function mutate<T extends Change>(name: T, raw: unknown, actor: string) {
+  async function mutate<T extends Change>(name: T, raw: unknown, actor: string, grant?: GrantBinding) {
     const change=changes[name];
     const data=change.schema.parse(raw);
     // The paired schema is parsed before constructing its action.
@@ -72,7 +82,7 @@ export function createPhase3Api(events:()=>Promise<JournalEvent[]>,inbox:Inbox,b
         if (failure) throw new ControlConflict(failure);
       }
       return { type: "phase3", command };
-    });
+    }, undefined, grant);
     return { receipt: await commandReceipt(submitted.command, events, submitted.created), created: submitted.created };
   }
   return {
@@ -116,8 +126,8 @@ export function createPhase3Api(events:()=>Promise<JournalEvent[]>,inbox:Inbox,b
             (settings.budget.perProvider[id] ?? Infinity)-spent))};
       })};
     },
-    async mutate<T extends Change>(name: T, raw: unknown, actor: string) {
-      return (await mutate(name, raw, actor)).receipt;
+    async mutate<T extends Change>(name: T, raw: unknown, actor: string, grant?: GrantBinding) {
+      return (await mutate(name, raw, actor, grant)).receipt;
     },
   };
 }

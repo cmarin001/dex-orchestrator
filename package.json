@@ -12,6 +12,7 @@
     "start": "node --env-file-if-exists=.env --import tsx src/index.ts",
     "dashboard:api": "node --env-file-if-exists=.env --import tsx src/dashboard-api/server.ts",
     "simulate": "node --import tsx --test tests/integration/simulation.test.ts",
+    "hermes:access": "node --env-file-if-exists=.env --import tsx scripts/hermes-access.ts",
     "mcp": "node --env-file-if-exists=.env --import tsx src/mcp/server.ts",
     "lint": "tsc --noEmit",
     "research": "node --import tsx src/agent-runtime/cli.ts",
@@ -19,7 +20,8 @@
     "research:replay": "node --import tsx src/learning/replay-cli.ts",
     "bench:candidate": "node --import tsx scripts/benchmark-candidate.ts",
     "evidence:candles": "node --import tsx scripts/fetch-market-candles.ts",
-    "bench:early-momentum": "node --import tsx scripts/benchmark-early-momentum.ts"
+    "bench:early-momentum": "node --import tsx scripts/benchmark-early-momentum.ts",
+    "research:prediction-paper": "node --import tsx src/learning/prediction-market/cli.ts"
   },
   "dependencies": {
     "@aws-sdk/client-kms": "3.1175.0",

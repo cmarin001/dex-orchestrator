@@ -62,6 +62,9 @@ The local client needs filesystem access to the same journal and inbox as the
 worker. Remote clients use Streamable HTTP at `https://your-host/mcp` with
 the dashboard bearer token. [REST and MCP reference](docs/dashboard-api.md)
 
+The opt-in `hermes-owner` profile uses a dedicated bearer on a separate MCP
+listener. [Hermes configuration, capabilities and runbook](docs/hermes-owner.md)
+
 ## TradeKeel paper dashboard
 
 See the [standalone dashboard](https://github.com/cmarin001/dex-orchestrator-app),

@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "basis": "synthetic_stress",
+  "asOf": 1500,
+  "venue": "fixture",
+  "condition": "binary-1",
+  "rulesSource": "synthetic:binary-rules-v1",
+  "halted": false,
+  "exposure": {
+    "shares": {
+      "up": "1500000",
+      "down": "1000000"
+    },
+    "matched": "1000000",
+    "residual": "500000",
+    "residualSide": "up",
+    "conditionalMatchedPayout": "1000000",
+    "worstCaseGrossPayout": "1000000",
+    "openResidual": "0",
+    "capitalTiedUp": "0",
+    "remainingMarketMs": 0
+  },
+  "costs": {
+    "acquisition": {
+      "up": "600000",
+      "down": "480000"
+    },
+    "fees": "30480",
+    "attemptCosts": "2000",
+    "spent": "1112480",
+    "averageAcquisitionPrice": {
+      "up": "400000",
+      "down": "480000"
+    }
+  },
+  "pending": null,
+  "orderResults": [
+    {
+      "id": "buy-up",
+      "book": "up-1",
+      "filled": "1500000",
+      "status": "partial"
+    },
+    {
+      "id": "buy-down",
+      "book": "down-1",
+      "filled": "1000000",
+      "status": "partial"
+    }
+  ],
+  "resolved": {
+    "payout": {
+      "up": "0",
+      "down": "1000000"
+    },
+    "source": "synthetic:settlement",
+    "at": 1200
+  },
+  "redemption": {
+    "gross": "1000000",
+    "cost": "5000",
+    "at": 1400,
+    "source": "synthetic:redemption"
+  },
+  "modeledNet": "-117480",
+  "inputSha256": "2bab391ec129de343f24dd428cc90efb5e1a586594ab86dacff4134790c5a8d2"
+}

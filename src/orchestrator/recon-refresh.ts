@@ -35,7 +35,7 @@ export async function refreshRecon(options: LoopOptions, pipeline: Pipeline, cac
   while (!signal.aborted) {
     const started = Date.now();
     const watched = new Map<string, Target>();
-    for (const { chain, token, pair } of [...options.targets, ...pipeline.positions.list()]) {
+    for (const { chain, token, pair } of [...(options.watched?.() ?? options.targets), ...pipeline.positions.list()]) {
       const target = { chain, token, pair };
       watched.set(reconKey(target), target);
     }
