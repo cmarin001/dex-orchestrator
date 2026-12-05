@@ -97,13 +97,13 @@ export class Inbox {
     const dir = await open(this.path, "r");
     try { await dir.sync(); } finally { await dir.close(); }
   }
-  cancellationRequested(target: string, grant: GrantBinding) {
+  cancellationRequested(target: string, grant: GrantBinding | undefined, actor: string) {
     try {
       for (const name of readdirSync(this.path)) {
         if (!name.startsWith("pending-") || existsSync(join(this.path,"done-" + name.slice(8)))) continue;
         const command = commandSchema.parse(JSON.parse(readFileSync(join(this.path,name),"utf8")));
         const action = command.action;
-        if (command.grant?.id === grant.id && command.grant.environment === grant.environment &&
+        if (command.actor === actor && command.grant?.id === grant?.id && command.grant?.environment === grant?.environment &&
             action.type === "owner" && action.command.name === "cancel_intent" &&
             action.command.input.intent_request_id === target) return true;
       }

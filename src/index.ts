@@ -1,3 +1,6 @@
+import { commandSchema } from "./control/commands.js";
+import { jevTradingConfig } from "../schemas/jev-control.js";
+import { configuredDelegates } from "./control/delegates.js";
 import { executionProfiles, loadExecutionProfile, publicProfile, selectedExecution, effectiveLimits } from "./wallet/profiles.js";
 import { configuredOwnerGrant } from "./control/owner-grant.js";
 import { ownerWorker } from "./control/owner-worker.js";
@@ -109,7 +112,7 @@ async function main(): Promise<void> {
   const mode = z.enum(["paper","live"]).default("paper").parse(process.env.EXECUTION_MODE);
   if (mode === "live" && process.env.JEV_PAPER_ENTRY) throw new Error("JEV_PAPER_ENTRY_REQUIRES_PAPER_MODE");
   if (mode === "live" && env.AUDIT_PATH === "data/audit.jsonl") throw new Error("LIVE_AUDIT_PATH_REQUIRED");
-  if (mode === "paper") { await run(env,mode); return; }
+  if (mode === "paper") { while (await run(env,mode)) { /* Apply worker configuration revision. */ } return; }
   await mkdir(dirname(env.AUDIT_PATH), { recursive:true,mode:0o700 });
   const path = env.AUDIT_PATH + ".worker.lock";
   const lease = await open(path,"wx",0o600).catch(() => { throw new Error("LIVE_WORKER_LOCKED"); });
@@ -128,8 +131,28 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boole
 
   const journal = await readJournal(env.AUDIT_PATH);
   const audit = fileAudit(env.AUDIT_PATH);
-  const trading=await configuredJevTrading(process.env,mode,env.AUDIT_PATH,audit);
-  const review=await configuredJevPaperEntry(process.env,mode,env.AUDIT_PATH,audit);
+  const jevRevision = journal.findLast(event=>{
+    if (event.stage!=="control" || event.status!=="ok") return false;
+    const {action} = commandSchema.parse(event.detail);
+    return action.type==="owner" && action.command.name==="configure_jev";
+  });
+  const jevAction = jevRevision ? commandSchema.parse(jevRevision.detail).action : undefined;
+  const effectiveJev = jevAction?.type==="owner" && jevAction.command.name==="configure_jev"
+    ? jevAction.command.input.config : process.env.JEV_TRADING ? jevTradingConfig.parse(JSON.parse(process.env.JEV_TRADING)) : null;
+  let jevAvailable = true;
+  const trading = await configuredJevTrading({...process.env,JEV_TRADING:effectiveJev ? JSON.stringify(effectiveJev) : undefined},
+    mode,env.AUDIT_PATH,audit).catch(error=>{
+    jevAvailable = false;
+    log("warn","worker.jev_configuration_unavailable",{failure_kind:failureKind(error)});
+    return undefined;
+  });
+  await audit({stage:"worker_jev_configuration",status:jevAvailable?"ok":"failed",gaps:jevAvailable?[]:["jev_configuration_unavailable"],
+    detail:{request_id:jevRevision ? commandSchema.parse(jevRevision.detail).id : null,
+      trading:effectiveJev,active:!!trading,paper_review:!!process.env.JEV_PAPER_ENTRY,shadow:!!process.env.DECISION_SHADOW}});
+  const review=await configuredJevPaperEntry(process.env,mode,env.AUDIT_PATH,audit).catch(error=>{
+    log("warn","worker.jev_paper_configuration_unavailable",{failure_kind:failureKind(error)});
+    return undefined;
+  });
   const entryDecision=mode==="paper" ? configuredEntryGate(process.env,audit) : undefined;
   const profiles = mode === "live" ? await executionProfiles(process.env) : {};
   const selection = mode === "live" ? selectedExecution(journal) : undefined;
@@ -150,7 +173,12 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boole
   const budgetPath=process.env.BUDGET_PATH || join(dirname(env.AUDIT_PATH),"budget.jsonl");
   const budget=new Budget(budgetPath);
   const revisions=new ConfigJournals(dirname(env.AUDIT_PATH),budgetPath);
-  const ownerGrant = configuredOwnerGrant(process.env);
+  const legacyGrant = configuredOwnerGrant(process.env);
+  const delegates = configuredDelegates(process.env);
+  const ownerGrant = legacyGrant || delegates
+    ? {permits:(grant:import("./control/owner-grant.js").GrantBinding|undefined)=>
+      legacyGrant?.permits(grant) === true || delegates?.permits(grant) === true}
+    : undefined;
   const plane=new ControlPlane(settings,registry,budget,audit,Date.now,wallet?.config.chain,grant=>ownerGrant?.permits(grant)===true);
   for (const event of journal) plane.replay(event);
   const cache = new ReconCache();
@@ -222,7 +250,7 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boole
   const readRiskSnapshot=()=>riskSnapshot(env.RISK_CONFIG_PATH,env.REQUIRE_RISK_CONFIG==="true",env.MAX_RISK_CONFIG_AGE_SEC*1000);
   const pipeline = {
     call: runtime.call, mode:runtime, audit, live, deployment, paperCosts, entryDecision, executionMode:mode, momentumPositions,
-    jevBuy:trading?.buy,
+    jevBuy:trading?.buy ?? (effectiveJev ? async()=>undefined : undefined),
     paperEntryReview:review ? (entry:Parameters<typeof review>[0],signal?:AbortSignal)=>
       runtime.usesTypedDecisions() ? review(entry,signal) : Promise.resolve(undefined) : undefined,
     shadowCandidate:shadow ? (snapshot: Parameters<typeof shadow.observe>[0],outcome: Parameters<typeof shadow.observe>[1]) => {
@@ -246,6 +274,11 @@ async function run(env:z.infer<typeof config>,mode:"paper"|"live"):Promise<boole
   const watcher = watchPositions(positions, equity, audit, abort.signal, pipeline.call, env.MARK_REFRESH_MS, controls.exits, live, async () => (await pipeline.riskConfig()).max_slippage_bps, runtime, () => controls.safety.flattenRequested(), () => controls.exitsPaused,options.marks,momentumPositions,sellRequests,controls.ownerExits, request=>controls.ownerExitAllowed(request), () => controls.delegatedFlatten()).finally(() => abort.abort());
   const refresh = refreshRecon(options, pipeline, cache, abort.signal).finally(() => abort.abort());
   const runOwner = ownerWorker({pipeline, cache, marks:options.marks, controls, auditPath:env.AUDIT_PATH, signal:abort.signal,
+    validateJev: async settings => {
+      if (!settings) return null;
+      if (settings.executionMode!==mode || process.env.JEV_PAPER_ENTRY) return "jev_execution_profile_conflict";
+      return await secretText(process.env,"AI_GATEWAY_API_KEY").catch(()=>undefined) ? null : "jev_credential_unprovisioned";
+    },
     validateProfile: async change => {
       if (!wallet || wallet.config.chain !== "solana" || !Object.hasOwn(profiles,change.profile_id)) return "execution_profile_unavailable";
       try {

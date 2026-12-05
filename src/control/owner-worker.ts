@@ -12,6 +12,7 @@ import type { RunOwnerCommand, WorkerControls } from "./worker.js";
 
 export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; marks: MarketMarkProvider;
   controls: WorkerControls; auditPath: string; signal: AbortSignal;
+  validateJev?: (config:typeof import("./owner-contract.js").ownerInputs.configure_jev._output.config)=>Promise<string|null>;
   validateProfile?: (config: typeof import("./owner-contract.js").ownerInputs.apply_execution_profile._output.config) => Promise<string|null> }): RunOwnerCommand {
   const { pipeline, cache, marks, controls, auditPath, signal } = options;
   const { positions, audit } = pipeline;
@@ -31,6 +32,11 @@ export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; ma
     }
     // A durable result can precede the control receipt at a crash boundary.
     if (existing.result || existing.intent || existing.exit) return null;
+    if (command.name === "configure_jev") {
+      if (!options.validateJev) return "jev_configuration_unavailable";
+      if (controls.liveExecutionEnabled || live?.pendingCount?.()) return "disarm_and_reconcile_before_jev_reload";
+      return options.validateJev(command.input.config);
+    }
     if (command.name === "apply_execution_profile") {
       if (!options.validateProfile) return "execution_profiles_unconfigured";
       if (controls.liveExecutionEnabled || positions.count || live?.pendingCount?.()) return "profile_change_requires_disarmed_flat_settled_worker";

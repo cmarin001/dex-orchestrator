@@ -1,3 +1,4 @@
+import { jevTradingConfig } from "../../schemas/jev-control.js";
 import { executionLimits,profileId } from "../../schemas/execution-profile.js";
 import { PublicKey } from "@solana/web3.js";
 import { grantBinding } from "./owner-grant.js";
@@ -19,6 +20,7 @@ const position = { run_id: z.string().min(1).max(200) };
 export const lifecycleAction = z.enum(["emergency_stop","recover_emergency","flatten","recover_flatten",
   "disarm_signer","rearm_signer","trip_breaker","reset_breaker","reconcile_resume"]);
 export const ownerInputs = {
+  configure_jev: z.strictObject({...fields,config:jevTradingConfig.nullable()}),
   manage_lifecycle: z.strictObject({...fields, action:lifecycleAction}),
   apply_execution_profile: z.strictObject({...fields,config:z.strictObject({profile_id:profileId,limits:executionLimits.optional()})}),
   partial_exit: z.strictObject({...fields,...position, amount_bps:z.number().int().min(1).max(9999)}),
@@ -37,6 +39,7 @@ export const ownerInputs = {
 } as const;
 export type OwnerCommandName = keyof typeof ownerInputs;
 export const ownerAction = z.discriminatedUnion("name", [
+  z.strictObject({name:z.literal("configure_jev"),input:ownerInputs.configure_jev}),
   z.strictObject({name:z.literal("manage_lifecycle"),input:ownerInputs.manage_lifecycle}),
   z.strictObject({name:z.literal("apply_execution_profile"),input:ownerInputs.apply_execution_profile}),
   z.strictObject({name:z.literal("partial_exit"),input:ownerInputs.partial_exit}),

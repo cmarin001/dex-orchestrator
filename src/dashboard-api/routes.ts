@@ -1,3 +1,5 @@
+import { engineControlRoutes } from "./control.js";
+import type { EngineAccess } from "../control/principal.js";
 import type { OwnerGrant } from "../control/owner-grant.js";
 import { Hono } from "hono";
 import { getConnInfo } from "@hono/node-server/conninfo";
@@ -32,7 +34,7 @@ const apiPaths = new Set([...["health","status","positions","equity","audit","ca
   ...Object.keys(controlInputs).map(name => "controls/" + name)].map(name => "/api/v1/" + name));
 
 
-export function createDashboardApi(options: { ownerGrant?: OwnerGrant; token?: string; jwt?: ReturnType<typeof dashboardJwt>; auditPath: string; riskPath: string;
+export function createDashboardApi(options: { ownerGrant?: Pick<OwnerGrant,"permits">; engineAccess?:EngineAccess; token?: string; jwt?: ReturnType<typeof dashboardJwt>; auditPath: string; riskPath: string;
   initialCents: number; deployHealth?: { version: string; intervalMs: number }; actor?: string; origin?: string; events?: () => Promise<JournalEvent[]>; inboxPath?: string; apiLogPath?: string }) {
   const app = new Hono<DashboardAuthEnv>();
   const requireElevated = (c: Context<DashboardAuthEnv>) => {
@@ -79,6 +81,7 @@ export function createDashboardApi(options: { ownerGrant?: OwnerGrant; token?: s
     await control.health();
     return c.json({ status: "ok" });
   });
+  if (options.engineAccess) app.route("/api/v1/control",engineControlRoutes(control,options.engineAccess));
   app.use("*", dashboardAccess(options));
   app.use("*", bodyLimit({ maxSize: 16_384, onError: c => c.json({error:"request_too_large"},413) }));
   app.onError((error, c) => { log("error", "dashboard.handler_failed", { failure_kind: failureKind(error) }); return c.json({ error: "dashboard_data_unavailable" }, 503); });

@@ -1,3 +1,4 @@
+import { jevReviewSettings, jevTradingConfig } from "../../schemas/jev-control.js";
 import { z } from "zod";
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -69,19 +70,12 @@ export async function configuredShadow(env:NodeJS.ProcessEnv, auditPath:string, 
     async()=>Boolean(await budget.reserve(provider.id,config.maxCostPerRequestUsd,limits)));
 }
 
-const paperReviewConfig=z.strictObject({
-  responseModels:z.array(z.string().min(1)).min(1),
-  approvalThreshold:z.number().gt(.5).max(1),
-  timeoutMs:z.number().int().min(50).max(4000).default(2000),
-  dailyBudgetUsd:z.number().positive(),
-  maxCostPerRequestUsd:z.number().positive(),
-});
-const withinBudget=(config:z.infer<typeof paperReviewConfig>)=>config.maxCostPerRequestUsd<=config.dailyBudgetUsd;
+const withinBudget=(config:z.infer<typeof jevReviewSettings>)=>config.maxCostPerRequestUsd<=config.dailyBudgetUsd;
 
 export async function configuredJevPaperEntry(env:NodeJS.ProcessEnv, mode:"paper"|"live", auditPath:string, audit:Audit) {
   if (!env.JEV_PAPER_ENTRY) return undefined;
   if (mode!=="paper") throw new Error("JEV_PAPER_ENTRY_REQUIRES_PAPER_MODE");
-  const config=paperReviewConfig.refine(withinBudget).parse(JSON.parse(env.JEV_PAPER_ENTRY));
+  const config=jevReviewSettings.refine(withinBudget).parse(JSON.parse(env.JEV_PAPER_ENTRY));
   const secret=await secretText(env,"AI_GATEWAY_API_KEY");
   if (!secret) throw new Error("JEV_GATEWAY_CREDENTIAL_REQUIRED");
   const budgetPath=auditPath+".jev-paper-budget.jsonl";
@@ -96,8 +90,7 @@ export async function configuredJevPaperEntry(env:NodeJS.ProcessEnv, mode:"paper
 export async function configuredJevTrading(env:NodeJS.ProcessEnv,mode:"paper"|"live",auditPath:string,audit:Audit) {
   if (!env.JEV_TRADING) return undefined;
   if (env.JEV_PAPER_ENTRY) throw new Error("SELECT_ONE_JEV_ENTRY_MODE");
-  const config=paperReviewConfig.extend({executionMode:z.enum(["paper","live"]).default("paper")})
-    .refine(withinBudget).parse(JSON.parse(env.JEV_TRADING));
+  const config=jevTradingConfig.parse(JSON.parse(env.JEV_TRADING));
   if (config.executionMode!==mode) throw new Error("JEV_TRADING_EXECUTION_MODE_MISMATCH");
   const secret=await secretText(env,"AI_GATEWAY_API_KEY");
   if (!secret) throw new Error("JEV_GATEWAY_CREDENTIAL_REQUIRED");

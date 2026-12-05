@@ -1,3 +1,4 @@
+import { engineOwnerActor } from "./delegates.js";
 import type { GrantBinding, OwnerGrant } from "./owner-grant.js";
 import { isFill, isClose } from "../logging/types.js";
 import { randomUUID } from "node:crypto";
@@ -93,7 +94,7 @@ function latencySummary(samples: number[]) {
   return { p50: percentile(.5), p95: percentile(.95), p99: percentile(.99) };
 }
 
-export function createControl(options: { ownerGrant?: OwnerGrant; auditPath: string; riskPath: string; inboxPath?: string;
+export function createControl(options: { ownerGrant?: Pick<OwnerGrant,"permits">; auditPath: string; riskPath: string; inboxPath?: string;
   events?: () => Promise<JournalEvent[]>; budgetPath?:string; deployHealth?: { version: string; intervalMs: number } }) {
   const events = options.events ?? (() => readJournal(options.auditPath, true));
   const inbox = new Inbox(options.inboxPath ?? options.auditPath + ".controls");
@@ -180,11 +181,17 @@ export function createControl(options: { ownerGrant?: OwnerGrant; auditPath: str
     async ownerExecution(raw: unknown, actor: string) {
       const { request_id } = receiptInput.parse(raw);
       const command = await inbox.find(request_id);
-      if (!command || command.actor !== actor || command.action.type !== "owner") return null;
+      if (!command || (command.actor !== actor && actor!==engineOwnerActor) || command.action.type !== "owner") return null;
       const journal = await events();
       const receipt = await commandReceipt(command, async () => journal);
-      const evidence = ownerEvidence(journal, { request_id, actor });
+      const evidence = ownerEvidence(journal, { request_id, actor:command.actor });
       const { result, intent, settled, exit, closedElsewhere, txHash } = evidence;
+      if (command.action.command.name === "configure_jev" && receipt.state === "applied") {
+        const applied = journal.findLast(event=>event.stage==="worker_jev_configuration" &&
+          z.object({request_id:z.string()}).safeParse(event.detail).data?.request_id===request_id);
+        return {request_id,actor,state:applied?.status==="ok" ? "applied" : applied ? "rejected" : "restart_pending",
+          gaps:applied?.gaps ?? [],result:applied?.detail ?? null};
+      }
       if (command.action.command.name === "apply_execution_profile" && receipt.state === "applied") {
         const loaded = journal.findLast(event=>event.stage==="worker_profile_loaded" &&
           z.object({request_id:z.string()}).safeParse(event.detail).data?.request_id===request_id);
@@ -204,7 +211,13 @@ export function createControl(options: { ownerGrant?: OwnerGrant; auditPath: str
       }
       const state = settled?.remaining_position ? "partial_close" : settled?.status ?? (result?.stage === "owner_quote" ? "quoted" : result?.stage === "owner_reconcile" ? "reconciled" : result?.status) ??
         (intent ? "pending_reconciliation" : exit ? closedElsewhere ? "closed_elsewhere" : "awaiting_exit" : receipt.state);
-      return { request_id, actor, command: command.action.command.name, state, tx_hash: txHash,
+      const broadcast = intent && txHash && journal.findLast(event=>event.stage==="wallet_broadcast" &&
+        z.object({run_id:z.string(),tx_hash:z.string()}).safeParse(event.detail).data?.tx_hash===txHash);
+      const outcome = ["live_fill","live_close","partial_close","paper_fill","paper_close","closed_elsewhere"].includes(state) ? "settled" :
+        (settled?.gaps ?? receipt.gaps).includes("intent_cancelled") ? "canceled" :
+        state === "pending_reconciliation" ? broadcast ? broadcast.status==="ok" ? "submitted" : "reconciliation_required" :
+          txHash ? "reconciliation_required" : "queued" : state === "failed" ? "rejected" : state;
+      return { request_id, actor:command.actor, command: command.action.command.name, state, outcome, tx_hash: txHash,
         gaps: settled?.gaps ?? result?.gaps ?? receipt.gaps,
         remaining_position: settled?.remaining_position ?? null,
         result: result?.detail ?? settled?.detail ?? null,
@@ -396,7 +409,7 @@ export function createControl(options: { ownerGrant?: OwnerGrant; auditPath: str
     async receipt(raw: unknown, actor: string) {
       const { request_id } = receiptInput.parse(raw);
       const command = await inbox.find(request_id);
-      return command?.actor === actor ? commandReceipt(command, events) : null;
+      return command && (command.actor === actor || actor===engineOwnerActor) ? commandReceipt(command, events) : null;
     },
   };
 }

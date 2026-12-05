@@ -1,4 +1,4 @@
-# Hermes owner outcome parity
+# Owner worker outcome parity
 
 The independent owner has one binary access switch. This matrix records behavior and evidence. The worker reads the active epoch for its environment at dequeue time and again at the execution boundary. A queued receipt describes durable intake. Use the applied result, the state projection, and settlement events to determine effect.
 
@@ -21,6 +21,16 @@ The independent owner has one binary access switch. This matrix records behavior
 | Update the actor's separate harness policy | `set_harness_permissions` | Persists scoped harness grants under the existing harness policy. The worker authorization grant is outside that store. | Existing harness permission integration tests. |
 | Read filtered journal, realized equity and closed trades | `get_journal`, `get_equity_summary`, `list_legacy_trades`, `get_live_view` | Reads the same worker-journal projections used by REST, including realized and committed cents, run-based journal filters, token filters, and closed-trade rows. | Paper MCP integration checks the projected fill, close, open/committed balance, and token filters. |
 | Read state and receipts | `get_status`, `get_receipts_request_id`, `get_execution_status`, position, risk, settings, audit and journal views | Projections read persisted events and settings. `get_execution_status` reports partial, full, failed, pending and profile reload results by request. | Paper/live MCP integrations and existing dashboard and entity-read suite. |
+
+## Dashboard and direct owner coverage
+
+The dashboard dispatch for every registered operation uses the named control in the [generated registration matrix](hermes-owner-parity.md). Dashboard commands and MCP tools invoke the same input schema and adapter; the table above records their worker effect.
+
+| Dashboard control | REST and MCP | Worker effect and durable evidence | Test |
+| --- | --- | --- | --- |
+| Operator sign-in, then controls for risk, arm, quotes, entries and closes | Engine REST operation names match direct owner MCP exactly | Same inbox, risk revision, signer journal and settlement projection; no browser-only success state | Browser walkthrough and independent MCP parity test |
+| Create delegate and set access | `create_delegate`, `set_delegate_access`, `list_delegates` via the common contract, direct owner only | Atomic grant registry, independent epochs, invalidated queued work with sent work still reconcilable | Dual-client isolation, OFF–ON and signing preparation tests |
+| Jev configuration and status | `configure_jev`, `get_jev_status` | Typed config revision, reload acknowledgement and decision audit. Direct and protective paths do not wait on an advisory call. | Offline worker reload and provider-outage control test |
 
 The [generated registration appendix](hermes-owner-parity.md) provides the exact read tool inventory and aliases.
 

@@ -175,7 +175,9 @@ export function createSigner(adapter: ChainAdapter, caps: WalletConfig, audit: A
         await record({event:"withheld",run_id,identifier});
         throw error;
       }
-      await broadcastSigned(signed, bytes => adapter.broadcast(bytes));
+      const acknowledged = await broadcastSigned(signed, bytes => adapter.broadcast(bytes));
+      await audit({stage:"wallet_broadcast",status:acknowledged?"ok":"failed",
+        gaps:acknowledged?[]:["broadcast_unacknowledged"],detail:{run_id,tx_hash:signed.id}});
     }
     try {
       if (authorization) {

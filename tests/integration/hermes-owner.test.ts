@@ -1,3 +1,7 @@
+import { serve } from "@hono/node-server";
+import { createDashboardApi } from "../../src/dashboard-api/routes.js";
+import { DelegateRegistry, engineOwnerActor } from "../../src/control/delegates.js";
+import { tradeReview } from "../../src/decisions/paper-entry.js";
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
@@ -97,7 +101,7 @@ async function fixture(t:TestContext, target: Target, startDisabled = false) {
     assert.ok(!result.isError, JSON.stringify(result));
     return result.structuredContent as Record<string, unknown>;
   }
-  async function worker() {
+  async function worker(authority:{permits:OwnerGrant["permits"]}=grant) {
     const journal = await readJournal(paths.auditPath);
     const liveConfigured = target.chain === "solana";
     const sessionId = randomUUID();
@@ -110,8 +114,8 @@ async function fixture(t:TestContext, target: Target, startDisabled = false) {
     }
     const registry = new Registry();
     await registry.reload();
-    const plane = new ControlPlane(settings,registry,new Budget(join(dir,"budget.jsonl")),audit);
-    const controls = new WorkerControls(new Inbox(paths.inboxPath),paths.riskPath,cache,audit,liveConfigured,plane,undefined,sessionId,grant);
+    const plane = new ControlPlane(settings,registry,new Budget(join(dir,"budget.jsonl")),audit,Date.now,undefined,grant=>authority.permits(grant));
+    const controls = new WorkerControls(new Inbox(paths.inboxPath),paths.riskPath,cache,audit,liveConfigured,plane,undefined,sessionId,authority);
     for (const event of journal) { plane.replay(event); controls.replay(event); }
     await audit({stage:"worker_session_started",status:"ok",detail:{session_id:sessionId},gaps:[]});
     const readRisk = () => riskSnapshot(paths.riskPath,false,60_000);
@@ -439,7 +443,7 @@ test("MCP profile revision reloads the live worker in place with bounded limits 
       PATH:process.env.PATH, HOME:f.dir, EXECUTION_MODE:"live",LIVE_CHAIN:"solana",SOLANA_KEY_FILE:key,JUPITER_API_KEY_FILE:jupiter,
       LIVE_RPC_URL_FILE:rpc,DAILY_LIMIT_USD:"5",PER_TRADE_LIMIT_USD:"1",LIVE_MAX_FEE_NATIVE:"2000",
       LIVE_SETTLEMENT_TOKEN:address(4),LIVE_TOKEN_DECIMALS:decimals,WATCHLIST:JSON.stringify([solana]),LOOP_INTERVAL_MS:"25",
-      HERMES_OWNER_GRANT_FILE:f.grantPath,HERMES_OWNER_ENVIRONMENT:f.binding.environment,HERMES_EXECUTION_PROFILES_FILE:profile,
+      HERMES_OWNER_GRANT_FILE:f.grantPath,HERMES_OWNER_ENVIRONMENT:f.binding.environment,HERMES_EXECUTION_PROFILES_FILE:profile,AI_GATEWAY_API_KEY:"fixture-offline-jev-key",
       AUDIT_PATH:f.paths.auditPath,RISK_CONFIG_PATH:f.paths.riskPath,CONTROL_INBOX_PATH:f.paths.inboxPath,
     },
   });
@@ -460,6 +464,20 @@ test("MCP profile revision reloads the live worker in place with bounded limits 
     assert.equal(runtime.rpc_provider,"fixture-backup");
     assert.equal(runtime.settlement_mint,address(4));
     assert.deepEqual(runtime.effective_limits,{daily_limit_cents:400,per_trade_limit_cents:90,max_fee_native:"1000"});
+    assert.equal((await f.call("get_status")).live_execution_enabled,false);
+    const jev = {executionMode:"live",responseModels:["fixture-jev"],approvalThreshold:.75,timeoutMs:100,
+      dailyBudgetUsd:5,maxCostPerRequestUsd:.2};
+    await f.call("configure_jev",{request_id:"jev-reload",config:jev});
+    let applied:Record<string,unknown> = {};
+    for(let attempts=0;attempts<100;attempts++) {
+      applied = await f.call("get_execution_status",{request_id:"jev-reload"});
+      if (applied.state==="applied" || applied.state==="rejected") break;
+      await sleep(35);
+    }
+    assert.equal(applied.state,"applied",JSON.stringify(applied));
+    const jevStatus = (await f.call("get_jev_status")).configuration as Record<string,unknown>;
+    assert.deepEqual(jevStatus.trading,jev);
+    assert.equal(jevStatus.active,true);
     assert.equal((await f.call("get_status")).live_execution_enabled,false);
     const journal = await readJournal(f.paths.auditPath,true);
     assert.equal(journal.filter(row=>row.stage==="wallet").length,0);
@@ -664,3 +682,175 @@ test("an MCP read in progress cannot return data after OFF then ON", async t => 
   assert.ok("result" in outcome ? outcome.result.isError : /Hermes access is disabled/.test(String(outcome.error)));
   assert.equal((await client.callTool({name:"get_status",arguments:{}})).isError,undefined);
 });
+
+test("owner REST and independent MCP share worker effects, catalog and isolated delegates during a Jev outage", {timeout:60_000}, async t=>{
+  const f = await fixture(t,solana);
+  const delegates = new DelegateRegistry(join(f.dir,"delegates.json"),"fixture");
+  const token = "direct-owner-fixture-012345678901234567890123";
+  const legacy = "read-only-fixture-token";
+  const access = {token,delegates};
+  const control = createControl({...f.paths,ownerGrant:delegates});
+  const app = createDashboardApi({...f.paths,initialCents:100_000,token:legacy,engineAccess:access,ownerGrant:delegates});
+  const server = serve({fetch:app.fetch,port:0,hostname:"127.0.0.1"});
+  t.after(()=>server.close());
+  const hosts:string[] = [];
+  const mcp = createMcpHttp(control,token,engineOwnerActor,hosts,false,true,undefined,access).listen(0,"127.0.0.1");
+  t.after(()=>mcp.close());
+  if (!mcp.listening) await once(mcp,"listening");
+  if (!server.listening) await once(server,"listening");
+  const mcpAddress = mcp.address();
+  const http = server.address();
+  assert.ok(mcpAddress && typeof mcpAddress==="object" && http && typeof http==="object");
+  const mcpUrl = new URL("http://127.0.0.1:"+mcpAddress.port+"/mcp");
+  const minimalApi = "http://127.0.0.1:"+http.port;
+  hosts.push(mcpUrl.host);
+  const client = new Client({name:"independent-owner",version:"1"});
+  await client.connect(new StreamableHTTPClientTransport(mcpUrl,{requestInit:{headers:{Authorization:"Bearer "+token}}}));
+  t.after(()=>client.close());
+  const controlUrl = "/api/v1/control/operations";
+  const auth = (value:string)=>({Authorization:"Bearer "+value,"content-type":"application/json"});
+  async function rest(name:string,input:unknown={}) {
+    const response = await app.request(controlUrl+"/"+name,{method:"POST",headers:auth(token),body:JSON.stringify(input)});
+    const parsed = await response.json() as Record<string,unknown>;
+    assert.ok(response.ok,JSON.stringify(parsed));
+    return parsed;
+  }
+  async function tool(name:string,args:Record<string,unknown>={}) {
+    const result = await client.callTool({name,arguments:args});
+    assert.ok(!result.isError,JSON.stringify(result));
+    return result.structuredContent as Record<string,unknown>;
+  }
+  const catalog = await (await app.request(controlUrl,{headers:auth(token)})).json() as {operations:{name:string}[]};
+  assert.deepEqual(catalog.operations.map(row=>row.name).sort(),(await client.listTools()).tools.map(row=>row.name).sort());
+  assert.equal((await app.request(controlUrl,{headers:auth(legacy)})).status,401);
+  const one = {id:randomUUID(),name:"Hermes",token:"fixture-hermes-client-01234567890123456789"};
+  const two = {id:randomUUID(),name:"Other client",token:"fixture-second-client-01234567890123456789"};
+  for (const [index, item] of [one,two].entries()) {
+    const send = index ? tool : rest;
+    const created = await send("create_delegate",{id:item.id,name:item.name,token_sha256:createHash("sha256").update(item.token).digest("hex")});
+    assert.deepEqual(created,{id:item.id,name:item.name,enabled:false});
+    assert.equal((await app.request(controlUrl,{headers:auth(item.token)})).status,401);
+    await send("set_delegate_access",{id:item.id,enabled:true});
+    const publicList = await (await app.request(controlUrl,{headers:auth(item.token)})).json() as {operations:{name:string}[]};
+    assert.ok(!publicList.operations.some(row=>row.name.includes("delegate")));
+  }
+  const delegateClient = new Client({name:"hermes-delegate",version:"1"});
+  await delegateClient.connect(new StreamableHTTPClientTransport(mcpUrl,{requestInit:{headers:auth(one.token)}}));
+  t.after(()=>delegateClient.close());
+  assert.ok(!(await delegateClient.listTools()).tools.some(op=>op.name==="set_delegate_access"));
+  await f.audit({stage:"execution_mode",status:"ok",detail:{mode:"live",chain:"solana"},gaps:[]});
+  const w = await f.worker(delegateRegistryForWorker(delegates));
+  let broadcasts = 0;
+  let duringPrepare: (() => Promise<void>) | undefined;
+  const wallet = {...caps,chain:"solana" as const,daily_limit_cents:2500};
+  const adapter:ChainAdapter = {
+    chain:"solana",address:async()=>address(5),
+    quote:async request=>({...request,provider:"fixture",amount_out:"50",min_amount_out:"49",retrieved_at:Date.now()}),
+    prepare:async intent=>{
+      await duringPrepare?.();
+      return {simulation:{ok:true,max_fee_native:"1"},sign:async()=>({id:intent.run_id,bytes:Buffer.from(intent.run_id)})};
+    },
+    broadcast:async bytes=>{ broadcasts++; return Buffer.from(bytes).toString(); },
+    receipt:async(intent,{id})=>({chain:"solana",tx_hash:id,status:"confirmed",amount_in:intent.amount_in,
+      amount_out:intent.reduce_only?"1000000":"50"}),
+  };
+  const signer = createSigner(adapter,wallet,f.audit,w.journal,noWait,intent=>intent.reduce_only
+    ? w.controls.liveExitEnabled : w.controls.liveExecutionEnabled,()=>w.controls.signerState);
+  w.pipeline.live = createLiveExecution({config:wallet,signer,audit:f.audit,journal:w.journal,positions:w.positions,equity:w.pipeline.equity,
+    stable:address(4),stableDecimals:6,usdPerUnit:1,decimals:new Map([[solana.token,2]]),enabled:()=>w.controls.liveExecutionEnabled,
+    exitAllowed:()=>w.controls.liveExitEnabled,ownerAllowed:request=>w.controls.ownerExitAllowed(request)});
+  w.pipeline.jevBuy = tradeReview({id:"jev",evaluate:async()=>{throw new Error("fixture gateway unavailable");}},
+    f.audit,{reserve:async()=>true,approvalThreshold:.7,timeoutMs:50},"buy");
+  assert.equal(await w.pipeline.jevBuy({identity:{...solana,run_id:"outage"},deadline:Date.now()+1000,facts:{size_cents:100}}),undefined);
+  assert.equal(((await rest("get_jev_status")).decisions as unknown[]).length,1);
+  assert.equal(((await tool("get_jev_status")).decisions as unknown[]).length,1);
+  const stopped = new AbortController();
+  const watcher = watchPositions(w.positions,w.pipeline.equity,f.audit,stopped.signal,localAgent,10,
+    w.controls.exits,w.pipeline.live,async()=>125,w.pipeline.mode,()=>false,()=>false,f.marks,undefined,undefined,
+    w.controls.ownerExits,request=>w.controls.ownerExitAllowed(request),()=>w.controls.delegatedFlatten());
+  try {
+    for (const [idx, call] of [rest,tool].entries()) {
+      const key = idx ? "mcp" : "rest";
+      await call("update_risk",{request_id:key+"-risk",config});
+      await call("set_live_execution",{request_id:key+"-arm",enabled:true});
+      await w.drain();
+      assert.equal((await call("get_receipts_request_id",{request_id:key+"-risk"})).state,"applied");
+      await call("request_quote",{request_id:key+"-quote",side:"entry",target:solana,size_cents:100});
+      await w.drain();
+      assert.equal((await call("get_execution_status",{request_id:key+"-quote"})).state,"quoted");
+      await call("submit_entry_swap",{request_id:key+"-buy",target:solana,size_cents:100});
+      await w.drain();
+      assert.equal((await call("get_execution_status",{request_id:key+"-buy"})).outcome,"settled");
+      await call("close_position",{request_id:key+"-close",run_id:"owner-"+key+"-buy"});
+      await w.drain();
+      for(let attempt=0;w.positions.count && attempt<50;attempt++) await sleep(15);
+      assert.equal((await call("get_execution_status",{request_id:key+"-close"})).state,"live_close");
+    }
+    async function delegateTool(name:string,arguments_:Record<string,unknown>) {
+      const result = await delegateClient.callTool({name,arguments:arguments_});
+      assert.ok(!result.isError,JSON.stringify(result));
+    }
+    await delegateTool("submit_entry_swap",{request_id:"delegate-filled",target:solana,size_cents:100});
+    await w.drain();
+    assert.equal((await tool("get_execution_status",{request_id:"delegate-filled"})).state,"live_fill");
+    await delegateTool("close_position",{request_id:"delegate-close",run_id:"owner-delegate-filled"});
+    await w.drain();
+    for(let attempt=0;w.positions.count && attempt<50;attempt++) await sleep(15);
+    assert.equal((await rest("get_execution_status",{request_id:"delegate-close"})).state,"live_close");
+    await delegateTool("submit_entry_swap",{request_id:"delegate-revoked-during-prepare",target:solana,size_cents:100});
+    duringPrepare = async()=>{await rest("set_delegate_access",{id:one.id,enabled:false});};
+    await w.drain();
+    duringPrepare = undefined;
+    assert.equal(broadcasts,6);
+    assert.equal((await tool("get_execution_status",{request_id:"delegate-revoked-during-prepare"})).outcome,"rejected");
+    await rest("set_delegate_access",{id:one.id,enabled:true});
+    const accepted = await delegateClient.callTool({name:"submit_entry_swap",arguments:{request_id:"delegate-old",target:solana,size_cents:100}});
+    assert.ok(!accepted.isError);
+    await rest("set_delegate_access",{id:one.id,enabled:false});
+    assert.equal((await app.request(controlUrl,{headers:auth(two.token)})).status,200);
+    await rest("set_delegate_access",{id:one.id,enabled:true});
+    await w.drain();
+    assert.deepEqual((await tool("get_execution_status",{request_id:"delegate-old"})).gaps,["owner_grant_inactive"]);
+    assert.equal(broadcasts,6);
+    if (process.env.OWNER_APP_CHECKOUT) await browserWalkthrough(f,w,minimalApi,token,legacy);
+  } finally { stopped.abort(); await watcher; }
+});
+
+function delegateRegistryForWorker(registry:DelegateRegistry) {
+  return {permits:registry.permits.bind(registry)};
+}
+
+async function browserWalkthrough(f:Awaited<ReturnType<typeof fixture>>,w:Awaited<ReturnType<Awaited<ReturnType<typeof fixture>>["worker"]>>,
+  api:string,token:string,legacy:string) {
+  const password = "fixture-operator-password";
+  const filename = (name:string)=>join(f.dir,name);
+  const browserFixture = filename("browser-fixture.json");
+  await Promise.all([
+    writeFile(filename("password"),password),writeFile(filename("session"),"fixture-session-signing-secret-0123456789"),
+    writeFile(filename("owner"),token),writeFile(browserFixture,JSON.stringify({password,risk:config,target:solana})),
+  ]);
+  const checkout = process.env.OWNER_APP_CHECKOUT!;
+  const web = spawn("npm",["run","dev","--","--host","127.0.0.1"],{cwd:checkout,detached:true,stdio:"inherit",env:{...process.env,
+    DEX_API_ORIGIN:api, DASHBOARD_API_TOKEN:legacy, DEX_ENGINE_OWNER_TOKEN_FILE:filename("owner"),
+    OPERATOR_PASSWORD_FILE:filename("password"),OPERATOR_SESSION_SECRET_FILE:filename("session"),
+  }});
+  const exited = once(web,"exit");
+  const signal = new AbortController();
+  const draining = (async()=>{while (!signal.signal.aborted) { await w.drain(); await sleep(20); }})();
+  const url = "http://127.0.0.1:8080";
+  try {
+    let ready = false;
+    for (let i=0;i<100 && !ready;i++) {
+      ready = await fetch(url,{signal:AbortSignal.timeout(500)}).then(r=>r.ok).catch(()=>false);
+      if (!ready) await sleep(100);
+    }
+    assert.ok(ready,"Dashboard dev server not ready");
+    const result = await promisify(execFile)(process.execPath,["scripts/owner-control-browser.mjs"],{cwd:checkout,timeout:35_000,
+      env:{...process.env,CHROMIUM_EXECUTABLE:process.env.CHROMIUM_EXECUTABLE,OWNER_CONTROL_APP_ORIGIN:url,OWNER_CONTROL_FIXTURE_FILE:browserFixture}});
+    console.log(result.stdout);
+  } finally {
+    signal.abort();
+    if (web.exitCode===null && web.pid) process.kill(-web.pid,"SIGTERM");
+    await Promise.all([draining,exited]);
+  }
+}

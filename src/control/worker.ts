@@ -1,3 +1,4 @@
+import { engineOwnerActor } from "./delegates.js";
 import { ownerActor, type OwnerGrant, type GrantBinding } from "./owner-grant.js";
 import { isClose } from "../logging/types.js";
 import { z } from "zod";
@@ -55,8 +56,9 @@ export class WorkerControls {
   private independentLiveLock = false;
   private entriesPaused = false;
   permits(grant: GrantBinding | undefined) { return this.ownerGrant?.permits(grant) === true; }
-  ownerExitAllowed(request: ExecutionAttribution) { return !!request.grant && this.permits(request.grant) && !this.cancelled.has(request.request_id) &&
-      !this.inbox.cancellationRequested(request.request_id,request.grant); }
+  ownerExitAllowed(request: ExecutionAttribution) { return (request.actor === engineOwnerActor && !request.grant || this.permits(request.grant)) &&
+      !this.cancelled.has(request.request_id) && !this.inbox.cancellationRequested(request.request_id,request.grant,request.actor);
+   }
   delegatedFlatten() {
     const request = this.stops.get("flatten");
     return request && this.ownerExitAllowed(request) && this.safety.state() !== "disarmed" &&
@@ -74,15 +76,15 @@ export class WorkerControls {
     if (value.name !== "manage_lifecycle") return null;
     const name = value.input.action;
     const stop = releaseOf[name];
-    if (stop && this.stops.get(stop)?.grant?.environment !== command.grant?.environment) return "stop_not_owned_by_grant";
+    if (stop && command.actor !== engineOwnerActor && this.stops.get(stop)?.actor !== engineOwnerActor && this.stops.get(stop)?.grant?.environment !== command.grant?.environment) return "stop_not_owned_by_grant";
     if (stop || name === "reconcile_resume") {
       if (this.safety.state() !== "normal") return "independent_owner_lockout";
       await reconcile?.();
-      if (!this.permits(command.grant)) return "owner_grant_inactive";
+      if (command.actor !== engineOwnerActor && !this.permits(command.grant)) return "owner_grant_inactive";
       if (pending?.()) return "unsettled_live_intents";
       if (name === "recover_flatten" && positions.count) return "positions_still_open";
     }
-    if (!stop && name !== "reconcile_resume" && this.stops.has(name) &&
+    if (!stop && name !== "reconcile_resume" && this.stops.has(name) && command.actor !== engineOwnerActor && this.stops.get(name)?.actor !== engineOwnerActor &&
         this.stops.get(name)?.grant?.environment !== command.grant?.environment) return "stop_not_owned_by_grant";
     return null;
   }
@@ -101,19 +103,22 @@ export class WorkerControls {
   private readonly completed = new Set<string>();
   constructor(private inbox: Inbox, private riskPath: string, private cache: ReconStore, private audit: Audit,
     private readonly liveConfigured = false, private readonly plane?:ControlPlane, private readonly revisions?:ConfigJournals,
-    private readonly sessionId?:string, private readonly ownerGrant?:OwnerGrant) { this.safety = new SafetyGate(inbox.path); }
+    private readonly sessionId?:string, private readonly ownerGrant?:Pick<OwnerGrant,"permits">) { this.safety = new SafetyGate(inbox.path); }
   private apply(command: Command) {
     const action = command.action;
     if (action.type === "owner") {
       const { command: owner } = action;
-      if (owner.name === "apply_execution_profile") this.restartRequested = true;
+      if (owner.name === "apply_execution_profile" || owner.name === "configure_jev") this.restartRequested = true;
       if (owner.name === "cancel_intent") this.cancelled.add(owner.input.intent_request_id);
       if (owner.name === "manage_lifecycle") {
         const name = owner.input.action;
         const released = releaseOf[name];
         if (released) this.stops.delete(released);
-        else if (name === "reconcile_resume" && command.grant) this.delegatedPauses.delete(command.grant.environment);
-        else if (name !== "reconcile_resume") this.stops.set(name,{request_id:command.id,actor:command.actor,grant:command.grant});
+        else if (name === "reconcile_resume") {
+          if (command.grant) this.delegatedPauses.delete(command.grant.environment);
+          else if (command.actor === engineOwnerActor) { this.entriesPaused = false; this.delegatedPauses.clear(); }
+        }
+        else this.stops.set(name,{request_id:command.id,actor:command.actor,grant:command.grant});
         // Clearing a full disarm still requires an explicit session arm command.
         if (name === "disarm_signer") this.liveEnabled = false;
       }
@@ -125,7 +130,7 @@ export class WorkerControls {
     }
     if (action.type === "phase3") this.plane?.apply(action.command, command.id, command.grant);
     if (action.type === "live-execution") {
-      if (!command.grant) this.independentLiveLock = !action.enabled;
+      if (!command.grant) this.independentLiveLock = command.actor !== engineOwnerActor && !action.enabled;
       this.liveEnabled = action.enabled;
       this.armedGrant = command.grant;
     }
@@ -166,15 +171,15 @@ export class WorkerControls {
     const command = commandSchema.parse(event.detail);
     this.completed.add(command.id);
     if (event.status === "ok" && command.action.type === "live-execution" && !command.grant) {
-      this.independentLiveLock = !command.action.enabled;
+      this.independentLiveLock = command.actor !== engineOwnerActor && !command.action.enabled;
     }
     if (event.status === "ok" && command.action.type !== "phase3" && command.action.type !== "live-execution" &&
-        !(command.action.type === "owner" && command.action.command.name === "apply_execution_profile")) {
+        !(command.action.type === "owner" && ["apply_execution_profile","configure_jev"].includes(command.action.command.name))) {
       this.apply(command);
     }
   }
-  async publishState(request_id?:string) {
-    if (!this.ownerGrant) return;
+  async publishState(request_id?:string, actor?:string) {
+    if (!this.ownerGrant && actor!==engineOwnerActor) return;
     await this.audit({stage:"worker_control_state",status:"ok",gaps:[],
       detail:{request_id,session_id:this.sessionId,entries_paused:this.paused,
         exits_paused:this.exitsPaused,live_execution_enabled:this.liveExecutionEnabled,signer_state:this.signerState,
@@ -195,7 +200,7 @@ export class WorkerControls {
         const a = cmd.action;
         const staleArm = a.type === "live-execution" && a.enabled &&
           this.sessionId !== undefined && cmd.worker_session_id !== this.sessionId;
-        const delegated = !!cmd.grant || cmd.actor === ownerActor || a.type === "owner";
+        const delegated = !!cmd.grant || cmd.actor === ownerActor || cmd.actor.startsWith("delegate:") || (a.type === "owner" && cmd.actor !== engineOwnerActor);
         let gap = delegated && !this.permits(cmd.grant) ? "owner_grant_inactive" :
           this.cancelled.has(cmd.id) ? "intent_cancelled" : commandGap(a, positions, this.liveConfigured, this.plane) ??
           (staleArm ? "live_arming_session_mismatch" : null);
@@ -220,7 +225,7 @@ export class WorkerControls {
         await this.audit({stage:"control",status:gap?"failed":"ok",detail:cmd,gaps:gap?[gap]:[]});
         if (!gap) {
           this.apply(cmd);
-          await this.publishState(cmd.id);
+          await this.publishState(cmd.id,cmd.actor);
         }
         this.completed.add(cmd.id);
       }
