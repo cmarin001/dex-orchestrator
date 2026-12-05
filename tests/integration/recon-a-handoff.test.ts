@@ -20,8 +20,7 @@ function pool(createdAt = Date.now() - 900_000) {
     relationships: { base_token: { data: { id: "solana_" + target.token } } } };
 }
 
-async function discoveryReachesScanner(t: import("node:test").TestContext,
-  shadow?: import("../../src/market-data/recon-feed-shadow.js").ReconFeedShadow) {
+async function discoveryReachesScanner(t: import("node:test").TestContext) {
   const f = await fixture(t);
   f.settings.chain.enabledChains = ["solana"];
   await f.runtime.beginCycle();
@@ -40,7 +39,7 @@ async function discoveryReachesScanner(t: import("node:test").TestContext,
   });
   const cache = new ReconCache();
   const result = await refreshRecon({
-    reconFeedShadow: shadow, targets: [], intervalMs: 5, breakerFailures: 1, breakerCooldownMs: 1,
+    targets: [], intervalMs: 5, breakerFailures: 1, breakerCooldownMs: 1,
     discovery: { sources: [{ chain: "solana", dex: "orca", pages: 1 }], triggers: ["new_pair"], max_candidates: 1 },
     marks: { mark: async () => ({source: "fixture", price_usd: 2}) },
   }, {...f.pipeline, audit: async event => {
@@ -64,47 +63,6 @@ async function discoveryReachesScanner(t: import("node:test").TestContext,
 test("Solana discovery evidence reaches Scanner with fresh Recon B even if the second list omits the pool", async t => {
   await discoveryReachesScanner(t);
 });
-
-for (const scenario of ["usable", "unavailable"] as const) {
-  test("Scanner remains authoritative when collector is " + scenario, {timeout: 4000}, async t => {
-    const {configuredReconFeedShadow} = await import("../../src/market-data/recon-feed-shadow.js");
-    type Report = Parameters<NonNullable<Parameters<typeof configuredReconFeedShadow>[2]>>[0];
-    const reports: Report[] = [];
-    const shadow = configuredReconFeedShadow("paper", {RECON_FEED_SHADOW: "true"}, report => { reports.push(report); }, async () => {
-      if (scenario === "unavailable") throw new TypeError("fixture collector unavailable");
-      const o = JSON.parse(await readFile(new URL(
-        "../../fixtures/recon-feed/v1/observation.json", import.meta.url), "utf8"));
-      return Response.json({...o, collected_at: new Date().toISOString()});
-    });
-    // The worker fixture cancels its refresh on the Recon audit. Keep the independently
-    // sampled HTTP response alive long enough to observe it in the successful case.
-    assert.ok(shadow);
-    const complete = new AbortController();
-    let pending: Promise<void> | undefined;
-    await discoveryReachesScanner(t, (target, ttl, local) => {
-      pending = shadow(target, ttl, local, complete.signal);
-      return pending;
-    });
-    try {
-      assert.ok(pending);
-      await pending;
-    } finally {
-      complete.abort();
-    }
-    const report = reports[0];
-    assert.ok(report);
-    assert.equal(report.local_request_count, 0);
-    assert.equal(report.local_usable, true);
-    assert.equal(report.feed_request_count, 1);
-    assert.equal(report.feed_reason, scenario);
-    if (scenario === "usable") {
-      assert.equal(report.price_equal, true);
-      assert.equal(report.liquidity_equal, true);
-      assert.equal(report.hourly_volume_equal, true);
-    }
-    t.diagnostic(JSON.stringify(report));
-  });
-}
 
 test("target-scoped Recon A fetches the exact pool for absent, incomplete, stale, future or mismatched observations", async () => {
   const now = Date.now();

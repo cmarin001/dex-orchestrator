@@ -27,6 +27,7 @@ const api = createDashboardApi({
   token, jwt,
   ownerGrant:{permits:grant=>legacyGrant?.permits(grant)===true || delegates?.permits(grant)===true},
   engineAccess:ownerToken ? {token:ownerToken,delegates} : undefined,
+  workerView:true,
   auditPath: process.env.AUDIT_PATH ?? "data/audit.jsonl",
   riskPath: process.env.RISK_CONFIG_PATH ?? "data/risk-config.jsonl",
   inboxPath: process.env.CONTROL_INBOX_PATH,

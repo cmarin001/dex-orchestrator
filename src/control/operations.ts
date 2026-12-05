@@ -45,6 +45,7 @@ export function controlOperations(control:ControlService, actor:string, owner:bo
       return result;
     }, "/api/v1/receipts/:request_id");
   tool("get_status","Read the paper worker, breaker and entry pause state.",empty,true,control.status,"/api/v1/status");
+  tool("get_worker_overview","Read the bounded worker-published overview.",empty,true,control.overview,"/api/v1/overview");
   tool("list_positions","Read open paper positions and their latest recorded marks.",empty,true,control.positions,"/api/v1/positions");
   tool("get_equity","Read published paper equity, drawdown and recent history.",empty,true,control.equity,"/api/v1/equity");
   tool("get_recent_audit","Read paginated paper audit events.",auditQuery,true,control.audit,"/api/v1/audit");

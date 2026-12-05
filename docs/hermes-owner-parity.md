@@ -50,6 +50,7 @@ The independent owner switch is `npm run hermes:access -- on|off|status`. ON ena
 | `get_trades_id` | read | `POST /api/v1/control/operations/get_trades_id` | /api/v1/trades/:id |
 | `get_wallets` | read | `POST /api/v1/control/operations/get_wallets` | /api/v1/wallets |
 | `get_watchlist` | read | `POST /api/v1/control/operations/get_watchlist` | worker configuration |
+| `get_worker_overview` | read | `POST /api/v1/control/operations/get_worker_overview` | /api/v1/overview |
 | `introspect_agents_call_ts` | read | `POST /api/v1/control/operations/introspect_agents_call_ts` | /api/v1/introspect/agents/call.ts |
 | `introspect_agents_equity_curve_ts` | read | `POST /api/v1/control/operations/introspect_agents_equity_curve_ts` | /api/v1/introspect/agents/equity-curve.ts |
 | `introspect_agents_executor_ts` | read | `POST /api/v1/control/operations/introspect_agents_executor_ts` | /api/v1/introspect/agents/executor.ts |
