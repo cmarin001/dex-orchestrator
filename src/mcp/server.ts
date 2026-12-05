@@ -1,3 +1,4 @@
+import { configuredOwnerGrant, ownerActor } from "../control/owner-grant.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createControl } from "../control/service.js";
 import { createMcpHttp } from "./http.js";
@@ -26,7 +27,9 @@ if (process.argv.includes("--http")) {
     const token = await secretText(env,"HERMES_OWNER_MCP_TOKEN") ?? "";
     const legacyToken = await secretText(env,"DASHBOARD_API_TOKEN");
     if (token === legacyToken) throw new Error("hermes-owner requires a dedicated credential");
-    createMcpHttp(control,token,"hermes-owner",hosts,false,true).listen(port,host);
+    const grant = configuredOwnerGrant(env);
+    if (!grant) throw new Error("HERMES_OWNER_GRANT_CONFIGURATION_REQUIRED");
+    createMcpHttp(control,token,ownerActor,hosts,false,true,grant).listen(port,host);
   } else createMcpHttp(control,authMode === "auth0" ? "" : await secretText(env,"DASHBOARD_API_TOKEN") ?? "",actor,hosts,authMode !== "legacy").listen(port,host);
 } else {
   if (owner) throw new Error("hermes-owner requires authenticated HTTP");

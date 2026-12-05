@@ -1,3 +1,4 @@
+import type { GrantBinding } from "./owner-grant.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { phase3Command, providerOrderFields } from "../../schemas/control-plane.js";
@@ -67,7 +68,7 @@ export function createPhase3Api(events:()=>Promise<JournalEvent[]>,inbox:Inbox,b
     for (const row of journal) plane.replay(row);
     return { settings, registry, plane };
   }
-  async function mutate<T extends Change>(name: T, raw: unknown, actor: string) {
+  async function mutate<T extends Change>(name: T, raw: unknown, actor: string, grant?: GrantBinding) {
     const change=changes[name];
     const data=change.schema.parse(raw);
     // The paired schema is parsed before constructing its action.
@@ -81,7 +82,7 @@ export function createPhase3Api(events:()=>Promise<JournalEvent[]>,inbox:Inbox,b
         if (failure) throw new ControlConflict(failure);
       }
       return { type: "phase3", command };
-    });
+    }, undefined, grant);
     return { receipt: await commandReceipt(submitted.command, events, submitted.created), created: submitted.created };
   }
   return {
@@ -125,8 +126,8 @@ export function createPhase3Api(events:()=>Promise<JournalEvent[]>,inbox:Inbox,b
             (settings.budget.perProvider[id] ?? Infinity)-spent))};
       })};
     },
-    async mutate<T extends Change>(name: T, raw: unknown, actor: string) {
-      return (await mutate(name, raw, actor)).receipt;
+    async mutate<T extends Change>(name: T, raw: unknown, actor: string, grant?: GrantBinding) {
+      return (await mutate(name, raw, actor, grant)).receipt;
     },
   };
 }

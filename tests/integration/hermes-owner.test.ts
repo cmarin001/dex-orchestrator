@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { once } from "node:events";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { test, type TestContext } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -15,6 +15,7 @@ import { Keypair } from "@solana/web3.js";
 import { tradeKey, type Target } from "../../schemas/common.js";
 import { ReconCache } from "../../src/cache/recon-cache.js";
 import { commandSchema, Inbox } from "../../src/control/commands.js";
+import { OwnerGrant } from "../../src/control/owner-grant.js";
 import { ownerInputs } from "../../src/control/owner-contract.js";
 import { ControlPlane } from "../../src/control/plane.js";
 import { changes } from "../../src/control/phase3.js";
@@ -65,9 +66,13 @@ async function fixture(t:TestContext, target: Target) {
         honeypot_sim_ok:true,holder_top10_pct:12},
       provenance:{holder_top10_pct:{source:"fixture",ok:true,fetched_at:now}}},
   });
+  const grantPath = join(dir,"grant.json");
+  const binding = {id:randomUUID(),environment:"isolated-test"};
+  await writeFile(grantPath,JSON.stringify({...binding,token_sha256:createHash("sha256").update(token).digest("hex")}));
+  const grant = new OwnerGrant(grantPath,binding.environment);
   const control = createControl(paths);
   const hosts: string[] = [];
-  const server = createMcpHttp(control, token, "hermes-owner", hosts, false, true).listen(0, "127.0.0.1");
+  const server = createMcpHttp(control, token, "hermes-owner", hosts, false, true,grant).listen(0, "127.0.0.1");
   t.after(() => server.close());
   await once(server, "listening");
   const bound = server.address();
@@ -96,7 +101,7 @@ async function fixture(t:TestContext, target: Target) {
     const registry = new Registry();
     await registry.reload();
     const plane = new ControlPlane(settings,registry,new Budget(join(dir,"budget.jsonl")),audit);
-    const controls = new WorkerControls(new Inbox(paths.inboxPath),paths.riskPath,cache,audit,liveConfigured,plane,undefined,sessionId);
+    const controls = new WorkerControls(new Inbox(paths.inboxPath),paths.riskPath,cache,audit,liveConfigured,plane,undefined,sessionId,grant);
     for (const event of journal) { plane.replay(event); controls.replay(event); }
     await audit({stage:"worker_session_started",status:"ok",detail:{session_id:sessionId},gaps:[]});
     const readRisk = () => riskSnapshot(paths.riskPath,false,60_000);
@@ -106,7 +111,7 @@ async function fixture(t:TestContext, target: Target) {
     const runOwner = ownerWorker({pipeline,cache,marks,controls,auditPath:paths.auditPath,signal:abort.signal});
     return {pipeline,controls,journal,positions,drain:() => controls.drain(positions,runOwner)};
   }
-  return {paths,control,worker,audit,abort,marks,call,client,url,dir};
+  return {paths,control,worker,audit,abort,marks,call,client,url,dir,grantPath,binding};
 }
 
 test("authenticated MCP executes paper entry and full close, and publishes parity from registrations", async t => {
@@ -190,7 +195,7 @@ test("authenticated Solana MCP entry reaches signer once through timeout, retry 
       intent.reduce_only ? controls.liveExitEnabled : controls.liveExecutionEnabled,()=>controls.safety.state());
     const enabled = () => controls.liveExecutionEnabled;
     pipeline.live = createLiveExecution({config:wallet,signer,audit:f.audit,journal,positions,equity:pipeline.equity,
-      stable:address(4),stableDecimals:6,usdPerUnit:1,decimals:new Map([[solana.token,2]]),enabled,exitAllowed:() => controls.liveExitEnabled});
+      stable:address(4),stableDecimals:6,usdPerUnit:1,decimals:new Map([[solana.token,2]]),enabled,exitAllowed:() => controls.liveExitEnabled,ownerAllowed:request=>controls.ownerExitAllowed(request)});
     return worker;
   }
   const worker = await runtime();
@@ -272,19 +277,250 @@ test("old MCP profiles cannot call Hermes owner commands", async t => {
   }
 });
 
-test("owner safety controls reach the shared worker gate without a browser approval", async t => {
+test("delegated lifecycle transitions preserve independent owner locks and survive replay", async t => {
   const f = await fixture(t,base);
-  const worker = await f.worker();
-  assert.equal((await f.call("flatten",{request_id:"flatten"})).state,"reduce_only");
-  assert.equal(worker.controls.safety.flattenRequested(),true);
+  let worker = await f.worker();
+  const apply = async (action:string) => {
+    await f.call("manage_lifecycle",{request_id:action,action});
+    await worker.drain();
+    return f.call("get_execution_status",{request_id:action});
+  };
+  await f.call("pause_entries",{request_id:"pause"});
+  await worker.drain();
   assert.equal(worker.controls.paused,true);
-  assert.equal((await f.call("emergency_stop",{request_id:"stop"})).state,"reduce_only");
-  assert.equal((await f.call("disarm_signer",{request_id:"disarm",confirmation:"DISARM"})).state,"disarmed");
-  assert.equal(worker.controls.safety.state(),"disarmed");
-  assert.equal(worker.controls.safety.flattenRequested(),false);
+  assert.equal((await apply("reconcile_resume")).state,"applied");
+  assert.equal(worker.controls.paused,false);
+  assert.equal((await apply("emergency_stop")).state,"applied");
+  assert.equal(worker.controls.signerState,"reduce_only");
+  worker = await f.worker();
+  assert.equal(worker.controls.signerState,"reduce_only");
+  assert.equal((await apply("recover_emergency")).state,"applied");
+  assert.equal(worker.controls.signerState,"normal");
+  await apply("trip_breaker");
+  assert.equal(worker.controls.paused,true);
+  await apply("reset_breaker");
+  assert.equal(worker.controls.paused,false);
+  await apply("disarm_signer");
+  assert.equal(worker.controls.signerState,"disarmed");
+  await apply("rearm_signer");
+  assert.equal(worker.controls.signerState,"normal");
+  await apply("flatten");
+  assert.ok(worker.controls.delegatedFlatten());
+  await f.control.safety.activate("flatten","independent-owner","host-flatten");
+  assert.equal((await apply("recover_flatten")).state,"rejected");
+  assert.equal(worker.controls.signerState,"reduce_only");
 });
-
 
 test("committed owner parity matches current MCP and REST registration", async () => {
   await promisify(execFile)(process.execPath, ["--import","tsx","scripts/generate-hermes-owner-parity.ts","--check"]);
+});
+
+test("one MCP grant configures, arms, enters, partially exits, flattens, recovers, trades and revokes across restart", async t => {
+  const f = await fixture(t,solana);
+  await f.audit({stage:"execution_mode",status:"ok",detail:{mode:"live",chain:"solana"},gaps:[]});
+  let broadcasts = 0;
+  const adapter: ChainAdapter = {
+    chain:"solana",address:async()=>address(8),
+    prepare:async intent=>({
+      simulation:{ok:true,max_fee_native:"1"},
+      sign:async()=>({id:intent.run_id,bytes:Buffer.from(intent.run_id)}),
+    }),
+    broadcast:async bytes=>{broadcasts++;return Buffer.from(bytes).toString();},
+    receipt:async (intent,{id})=>({chain:"solana",status:"confirmed",tx_hash:id,amount_in:intent.amount_in,
+      amount_out:intent.reduce_only ? String(BigInt(intent.amount_in)*20000n) : "50"}),
+  };
+  async function runtime() {
+    const worker = await f.worker();
+    const wallet = {...caps,chain:"solana" as const,daily_limit_cents:1000};
+    const {controls,pipeline,positions,journal} = worker;
+    const enabled = () => controls.liveExecutionEnabled;
+    const signer = createSigner(adapter,wallet,f.audit,journal,noWait,intent=>
+      intent.reduce_only ? controls.liveExitEnabled : enabled(),()=>controls.signerState);
+    pipeline.live = createLiveExecution({config:wallet,signer,audit:f.audit,journal,positions,equity:pipeline.equity,
+      stable:address(4),stableDecimals:6,usdPerUnit:1,decimals:new Map([[solana.token,2]]),enabled,
+      exitAllowed:()=>controls.liveExitEnabled,ownerAllowed:request=>controls.ownerExitAllowed(request)});
+    return worker;
+  }
+  const w = await runtime();
+  await f.call("update_risk",{request_id:"configure",config});
+  await w.drain();
+  assert.deepEqual((await f.call("get_risk")).config,config);
+  await f.call("set_live_execution",{request_id:"arm-lifecycle",enabled:true});
+  await w.drain();
+  assert.equal(w.controls.liveExecutionEnabled,true);
+  const buy = (request_id:string) => f.call("submit_entry_swap",{request_id,target:solana,size_cents:100});
+  const lifecycle = async (request_id:string,action:string) => {
+    await f.call("manage_lifecycle",{request_id,action});
+    await w.drain();
+    return f.call("get_execution_status",{request_id});
+  };
+  await buy("first");
+  await w.drain();
+  assert.equal((await f.call("get_execution_status",{request_id:"first"})).state,"live_fill");
+  await f.call("partial_exit",{request_id:"partial",run_id:"owner-first",amount_bps:5000});
+  await w.drain();
+  assert.equal((await f.call("get_execution_status",{request_id:"partial"})).state,"partial_close");
+  assert.equal(w.positions.list()[0]!.live_amount,"25");
+  assert.equal(w.positions.list()[0]!.cost_cents,50);
+  assert.equal((await f.call("list_positions")).items instanceof Array,true);
+  assert.equal((await lifecycle("flatten-order","flatten")).state,"applied");
+  const stopWatch = new AbortController();
+  const watcher = watchPositions(w.positions,w.pipeline.equity,f.audit,stopWatch.signal,localAgent,15,
+    w.controls.exits,w.pipeline.live,async()=>125,w.pipeline.mode,()=>false,()=>false,f.marks,undefined,undefined,
+    w.controls.ownerExits,request=>w.controls.ownerExitAllowed(request),()=>w.controls.delegatedFlatten());
+  try {
+    for (let tries=0; w.positions.count && tries<50; tries++) await sleep(20);
+    assert.equal(w.positions.count,0);
+  } finally { stopWatch.abort(); await watcher; }
+  const flattened = await f.call("get_execution_status",{request_id:"flatten-order"});
+  assert.equal((flattened.children as {state:string}[])[0]?.state,"live_close");
+  assert.equal((await lifecycle("recover-order","recover_flatten")).state,"applied");
+  assert.equal(w.controls.signerState,"normal");
+  await buy("second");
+  await w.drain();
+  assert.equal((await f.call("get_execution_status",{request_id:"second"})).state,"live_fill");
+  assert.equal(broadcasts,4);
+  await buy("cancelled-buy");
+  await f.call("cancel_intent",{request_id:"cancel",intent_request_id:"cancelled-buy"});
+  await w.drain();
+  assert.deepEqual((await f.call("get_execution_status",{request_id:"cancelled-buy"})).gaps,["intent_cancelled"]);
+  await buy("revoked-buy");
+  await rm(f.grantPath);
+  const restarted = await runtime();
+  await restarted.drain();
+  assert.equal(broadcasts,4);
+  assert.deepEqual((await f.control.receipt({request_id:"revoked-buy"},"hermes-owner"))?.gaps,["owner_grant_inactive"]);
+  assert.equal((await fetch(f.url,{method:"POST",headers:{Authorization:"Bearer "+token}})).status,403);
+});
+
+test("MCP profile revision reloads the live worker in place with bounded limits and no network traffic", async t => {
+  const f = await fixture(t,solana);
+  const key = join(f.dir,"fixture-key.json");
+  const rpc = join(f.dir,"rpc-url");
+  const jupiter = join(f.dir,"quote-key");
+  const profile = join(f.dir,"profiles.json");
+  const offline = join(f.dir,"offline.mjs");
+  await Promise.all([
+    writeFile(key,JSON.stringify([...Keypair.fromSeed(new Uint8Array(32).fill(7)).secretKey]),{mode:0o600}),
+    writeFile(rpc,"http://127.0.0.1:1"),
+    writeFile(jupiter,"fixture-quote-key"),
+    writeFile(offline,'globalThis.fetch = async () => new Response("offline fixture",{status:503});'),
+  ]);
+  const decimals = JSON.stringify({[solana.token]:2});
+  await writeFile(profile,JSON.stringify({backup:{
+    signer_profile:"same-wallet",rpc_provider:"fixture-backup",quote_provider:"jupiter",
+    limits:{daily_limit_cents:500,per_trade_limit_cents:90,max_fee_native:"2000"},
+    env:{LIVE_RPC_URL_FILE:rpc,SOLANA_KEY_FILE:key,JUPITER_API_KEY_FILE:jupiter,LIVE_SETTLEMENT_TOKEN:address(4),LIVE_TOKEN_DECIMALS:decimals},
+  }}));
+  let diagnostics = "";
+  const worker = spawn(process.execPath,["--import","tsx","--import",offline,"src/index.ts"],{
+    stdio:["ignore","ignore","pipe"],env:{
+      PATH:process.env.PATH, HOME:f.dir, EXECUTION_MODE:"live",LIVE_CHAIN:"solana",SOLANA_KEY_FILE:key,JUPITER_API_KEY_FILE:jupiter,
+      LIVE_RPC_URL_FILE:rpc,DAILY_LIMIT_USD:"5",PER_TRADE_LIMIT_USD:"1",LIVE_MAX_FEE_NATIVE:"2000",
+      LIVE_SETTLEMENT_TOKEN:address(4),LIVE_TOKEN_DECIMALS:decimals,WATCHLIST:JSON.stringify([solana]),LOOP_INTERVAL_MS:"25",
+      HERMES_OWNER_GRANT_FILE:f.grantPath,HERMES_OWNER_ENVIRONMENT:f.binding.environment,HERMES_EXECUTION_PROFILES_FILE:profile,
+      AUDIT_PATH:f.paths.auditPath,RISK_CONFIG_PATH:f.paths.riskPath,CONTROL_INBOX_PATH:f.paths.inboxPath,
+    },
+  });
+  worker.stderr.on("data", chunk=>{ diagnostics += chunk.toString(); });
+  const exited = once(worker,"exit");
+  try {
+    await f.call("apply_execution_profile",{request_id:"switch-profile",config:{
+      profile_id:"backup",limits:{daily_limit_cents:400,per_trade_limit_cents:100,max_fee_native:"1000"},
+    }});
+    let state:Record<string,unknown> = {};
+    for (let tries=0; tries<120; tries++) {
+      state = await f.call("get_execution_status",{request_id:"switch-profile"});
+      if (state.state === "profile_loaded" || state.state === "rejected" || worker.exitCode !== null) break;
+      await sleep(35);
+    }
+    assert.equal(state.state,"profile_loaded",JSON.stringify({state,diagnostics}));
+    const runtime = (await f.call("get_owner_runtime")).profile as Record<string,unknown>;
+    assert.equal(runtime.rpc_provider,"fixture-backup");
+    assert.equal(runtime.settlement_mint,address(4));
+    assert.deepEqual(runtime.effective_limits,{daily_limit_cents:400,per_trade_limit_cents:90,max_fee_native:"1000"});
+    assert.equal((await f.call("get_status")).live_execution_enabled,false);
+    const journal = await readJournal(f.paths.auditPath,true);
+    assert.equal(journal.filter(row=>row.stage==="wallet").length,0);
+    assert.ok(journal.filter(row=>row.stage==="worker_profile_loaded").length >= 2);
+  } finally {
+    if (worker.exitCode === null) worker.kill("SIGTERM");
+    await exited;
+  }
+});
+
+test("revocation while the signer prepares or signs an MCP intent prevents broadcast", async t => {
+  for (const phase of ["prepare","sign"]) await t.test(phase, async t => {
+    const f = await fixture(t,solana);
+    const w = await f.worker();
+    let signatures = 0;
+    let broadcasts = 0;
+    const adapter: ChainAdapter = {
+      chain:"solana",address:async()=>address(8),
+      prepare:async () => {
+        if (phase==="prepare") await rm(f.grantPath);
+        return {simulation:{ok:true,max_fee_native:"1"},sign:async()=>{
+          signatures++;
+          if (phase==="sign") await rm(f.grantPath);
+          return {id:"fixture-id",bytes:Uint8Array.of(1)};
+        }};
+      },
+      broadcast:async()=>{ broadcasts++; return "fixture-id"; },
+      receipt:async()=>{ throw new Error("No broadcast should need reconciliation"); },
+    };
+    const capsForTest = {...caps,chain:"solana" as const,daily_limit_cents:1000};
+    const signer = createSigner(adapter,capsForTest,f.audit,w.journal,noWait,intent=>
+      intent.reduce_only ? w.controls.liveExitEnabled : w.controls.liveExecutionEnabled,()=>w.controls.signerState);
+    w.pipeline.live = createLiveExecution({config:capsForTest,signer,audit:f.audit,journal:w.journal,
+      positions:w.positions,equity:w.pipeline.equity,stable:address(4),stableDecimals:6,usdPerUnit:1,
+      decimals:new Map([[solana.token,2]]),enabled:()=>w.controls.liveExecutionEnabled,
+      ownerAllowed:request=>w.controls.ownerExitAllowed(request)});
+    await f.call("set_live_execution",{request_id:"arm-revoke",enabled:true});
+    await w.drain();
+    await f.call("submit_entry_swap",{request_id:"inflight",target:solana,size_cents:100});
+    await w.drain();
+    assert.equal(signatures,phase==="sign" ? 1 : 0);
+    assert.equal(broadcasts,0);
+    assert.equal(w.positions.count,0);
+    assert.equal((await readJournal(f.paths.auditPath)).filter(row=>row.status==="live_fill").length,0);
+  });
+});
+
+test("the restarted worker reconciles an already-broadcast swap under a revoked MCP grant", async t => {
+  const f = await fixture(t,solana);
+  let confirmed = false;
+  let broadcasts = 0;
+  const adapter: ChainAdapter = {
+    chain:"solana",address:async()=>address(9),
+    prepare:async()=>({simulation:{ok:true,max_fee_native:"1"},
+      sign:async()=>({id:"broadcast-before-revocation",bytes:Uint8Array.of(1)})}),
+    broadcast:async()=>{ broadcasts++; return "broadcast-before-revocation"; },
+    receipt:async(intent,{id})=>confirmed ?
+      {chain:"solana",status:"confirmed",tx_hash:id,amount_in:intent.amount_in,amount_out:"50"} :
+      {chain:"solana",status:"pending",tx_hash:id},
+  };
+  async function runtime() {
+    const w = await f.worker();
+    const capsForTest = {...caps,chain:"solana" as const};
+    const signer = createSigner(adapter,capsForTest,f.audit,w.journal,noWait,()=>w.controls.liveExecutionEnabled);
+    w.pipeline.live = createLiveExecution({config:capsForTest,signer,audit:f.audit,journal:w.journal,
+      positions:w.positions,equity:w.pipeline.equity,stable:address(4),stableDecimals:6,usdPerUnit:1,
+      decimals:new Map([[solana.token,2]]),enabled:()=>w.controls.liveExecutionEnabled,
+      ownerAllowed:request=>w.controls.ownerExitAllowed(request)});
+    return w;
+  }
+  const w = await runtime();
+  await f.call("set_live_execution",{request_id:"arm-then-revoke",enabled:true});
+  await w.drain();
+  await f.call("submit_entry_swap",{request_id:"broadcast-first",target:solana,size_cents:100});
+  await w.drain();
+  assert.equal((await f.call("get_execution_status",{request_id:"broadcast-first"})).state,"pending_reconciliation");
+  await rm(f.grantPath);
+  assert.equal(w.controls.liveExecutionEnabled,false);
+  const restarted = await runtime();
+  confirmed = true;
+  await restarted.pipeline.live!.reconcile();
+  assert.equal(restarted.positions.count,1);
+  assert.equal(broadcasts,1);
+  assert.equal((await readJournal(f.paths.auditPath)).filter(row=>row.status==="live_fill").length,1);
 });

@@ -26,5 +26,5 @@ export interface ExecutionPort {
   enter(identity:Handoff,costCents:number,price:number,slippageBps:number,policy:ExitPolicy,
     expiresAt?:number,strategyId?:string,authorization?:EntryAuthorization, coordinator?:ExecutionAttribution):Promise<boolean>;
   exit(position:Position,price:number,slippageBps:number,reason:PaperClose["exit_reason"],
-    allowed?:()=>boolean, coordinator?:ExecutionAttribution):Promise<boolean>;
+    allowed?:()=>boolean, coordinator?:ExecutionAttribution, amountBps?:number):Promise<boolean>;
 }

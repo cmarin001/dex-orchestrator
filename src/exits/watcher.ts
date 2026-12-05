@@ -1,3 +1,5 @@
+import { targetKey } from "../cache/merge.js";
+import { createHash } from "node:crypto";
 import type { ExecutionAttribution } from "../control/owner-contract.js";
 import type { JevExitRequests } from "../decisions/exit-requests.js";
 import { managedPolicy, type MomentumPositions } from "../strategies/early-momentum/monitor.js";
@@ -27,7 +29,11 @@ import { activeTarget, canExit, stopLossTriggered } from "./policy.js";
 import { paperProceeds } from "../domain/paper-costs.js";
 import { localAgent } from "../mode/local-agent.js";
 
-export async function watchPositions(positions: Positions, equity: Equity, audit: Audit, signal: AbortSignal, _call: CallAgent, refreshMs = 5000, requestedExits = new Set<string>(), live?: ExecutionPort, liveSlippage?: () => Promise<number>, mode?:ModeRuntime, flattenRequested: () => boolean = () => false, discretionaryExitsPaused: () => boolean = () => false, marks:MarketMarkProvider=dexScreenerMarks, momentum?:MomentumPositions, jev?:JevExitRequests, ownerExits = new Map<string, ExecutionAttribution>()) {
+function flattenChild(requestId:string, positionId:string) {
+  return "flatten-" + createHash("sha256").update(JSON.stringify([requestId,positionId])).digest("hex");
+}
+
+export async function watchPositions(positions: Positions, equity: Equity, audit: Audit, signal: AbortSignal, _call: CallAgent, refreshMs = 5000, requestedExits = new Set<string>(), live?: ExecutionPort, liveSlippage?: () => Promise<number>, mode?:ModeRuntime, flattenRequested: () => boolean = () => false, discretionaryExitsPaused: () => boolean = () => false, marks:MarketMarkProvider=dexScreenerMarks, momentum?:MomentumPositions, jev?:JevExitRequests, ownerExits = new Map<string, ExecutionAttribution>(), ownerAllowed = (_request:ExecutionAttribution) => true, delegatedFlatten = ():ExecutionAttribution|undefined => undefined) {
   log("info", "watcher.started");
   const targets = new Map<string, number>();
   while (!signal.aborted) {
@@ -39,12 +45,12 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
     jev?.prune(positions.list());
     for (const position of positions.list().sort((a,b) => Number(requested(b)) - Number(requested(a)))) {
       const { exit_policy: policy, run_id, chain, token, pair, cost_cents } = position;
-      if ((!policy && !ownerExits.has(tradeKey(position))) || signal.aborted) continue;
+      if ((!policy && !requested(position) && !delegatedFlatten()) || signal.aborted) continue;
       const identity = { run_id, chain, token, pair };
       const fields = { run_id, chain };
       if (managedPolicy(policy)) {
         if (!momentum || live) continue;
-        const forced=flattenRequested() || requested(identity);
+        const forced=flattenRequested() || !!delegatedFlatten() || requested(identity);
         const at=Date.now();
         const {state,quote}=await momentum.check(position,at,forced,audit,!discretionaryExitsPaused());
         if (!quote || signal.aborted || quote.expiresAt<=Date.now()) continue;
@@ -92,7 +98,7 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
       await audit({ identity, stage: "position_mark", status: "ok", gaps: [],
         detail: { t: observed, price, source:compatibleSource.data ?? "aggregated" } });
       log("debug","position.marked",{...fields,provider:source});
-      if (positions.get(position)?.run_id !== run_id) continue;
+      if (positions.get(position) !== position) continue;
       equity.mark(position, price, observed);
       const active = policy ? activeTarget(policy, at) : 0;
       const previous = targets.get(tradeKey(identity)) ?? (policy ? activeTarget(policy, policy.entry_at) : 0);
@@ -102,10 +108,12 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
         log("info", "position.exit_target_changed", fields);
       }
       if (!isFresh(observed, 15_000) || signal.aborted) continue;
-      const forced = flattenRequested() || requested(identity);
+      const forced = flattenRequested() || !!delegatedFlatten() || requested(identity);
       const protective = !!policy && stopLossTriggered(policy, { price, at });
       const proposed = forced ? undefined : await mode?.exitSignal(identity,
         !protective && policy?.mode === "stop_loss" && !discretionaryExitsPaused());
+      const exitGrant = mode?.plane.signalPermission(targetKey(identity)+":exit");
+      const jevGrant = mode?.plane.signalPermission(targetKey(identity)+":jev-exit");
       const timedByStrategy = !protective && proposed?.exit === true && !discretionaryExitsPaused();
       const shouldExit=forced || protective || timedByStrategy || (!!policy && canExit(policy,{price,at}));
       if (!forced && proposed?.allowed===false) continue;
@@ -122,6 +130,7 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
           stop_loss_bps:policy.mode==="stop_loss"?policy.stop_loss_bps:10000,take_profit_bps:active},
         market:{quote_price:price,expected_slippage_bps:0,gas_usd:0,now:Math.floor(at/1000)} });
       if (decision) await audit({ identity,stage:"executor",status:"ok",gaps:[],detail:decision });
+      if (positions.get(position) !== position) continue;
       if ((!protective && decision && decision.status !== "FILLED") || !isFresh(observed,15000) || signal.aborted) continue;
       if (jevSale && !jevReady(jevSale.deadline)) continue;
       if (jevSale) jev?.consume(position);
@@ -131,14 +140,19 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
         const slippage=await liveSlippage?.() ?? 0;
         if (jevSale) await audit({identity,stage:"jev_sell_requested",status:"ok",gaps:[],
           detail:{decision_id:jevSale.id,deadline:jevSale.deadline}});
-        const activeRequest = ownerExits.get(tradeKey(identity));
-        const closed = await live.exit(position,price,slippage,exit_reason,jevSale?()=>jevReady(jevSale.deadline):undefined,activeRequest)
+        const activeRequest = eligibleRequest(identity) ?? delegatedFlatten();
+        // A flatten request has one child intent per position.
+        const scoped = activeRequest && activeRequest === delegatedFlatten()
+          ? {...activeRequest,parent_request_id:activeRequest.request_id,request_id:flattenChild(activeRequest.request_id,run_id)} : activeRequest;
+        const permitted = () => (!jevSale || (jevReady(jevSale.deadline) && jevGrant?.() !== false)) &&
+          (!timedByStrategy || exitGrant?.() !== false) && (!scoped || ownerAllowed(scoped));
+        const closed = await live.exit(position,price,slippage,exit_reason,permitted,scoped)
           .catch((error: unknown) => {
-            if (activeRequest && live.hasRequest?.(activeRequest.request_id) && error instanceof SystemError &&
+            if (activeRequest && scoped && live.hasRequest?.(scoped.request_id) && error instanceof SystemError &&
                 error.message === "Live execution requires reconciliation") return false;
             throw error;
           });
-        if (activeRequest && live.hasRequest?.(activeRequest.request_id)) ownerExits.delete(tradeKey(identity));
+        if (scoped && live.hasRequest?.(scoped.request_id) && activeRequest === eligibleRequest(identity)) ownerExits.delete(tradeKey(identity));
         if (closed) {
           targets.delete(tradeKey(identity));
           requestedExits.delete(tradeKey(identity));
@@ -153,7 +167,12 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
     await sleep(refreshMs, undefined, { signal }).catch(error => { if (!signal.aborted) throw error; });
   }
   function requested(position:PositionIdentity) {
-    return requestedExits.has(tradeKey(position)) || ownerExits.has(tradeKey(position));
+    return requestedExits.has(tradeKey(position)) || !!eligibleRequest(position);
+  }
+
+  function eligibleRequest(position:PositionIdentity) {
+    const request = ownerExits.get(tradeKey(position));
+    return request && ownerAllowed(request) ? request : undefined;
   }
 
   function jevReady(deadline:number) {
@@ -172,7 +191,7 @@ export async function watchPositions(positions: Positions, equity: Equity, audit
   async function settlePaper(position:Position,close:PaperClose,detail?:unknown) {
     const { run_id, chain, token, pair }=position;
     const identity={run_id,chain,token,pair};
-    const coordinator = ownerExits.get(tradeKey(position));
+    const coordinator = eligibleRequest(position) ?? delegatedFlatten();
     await audit({identity,stage:"executor",status:"paper_close",gaps:[],position,close,
       detail:coordinator ? {...detail as object, coordinator} : detail});
     positions.close(position);

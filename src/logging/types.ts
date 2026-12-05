@@ -11,6 +11,7 @@ export const auditSchema = z.object({
   gaps: z.array(z.string()),
   detail: z.unknown().optional(),
   position: positionSchema.optional(),
+  remaining_position: positionSchema.optional(),
   close: paperCloseSchema.optional(),
 });
 

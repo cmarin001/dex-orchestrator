@@ -11,16 +11,31 @@ import { ownerEvidence } from "./owner-status.js";
 import type { RunOwnerCommand, WorkerControls } from "./worker.js";
 
 export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; marks: MarketMarkProvider;
-  controls: WorkerControls; auditPath: string; signal: AbortSignal }): RunOwnerCommand {
+  controls: WorkerControls; auditPath: string; signal: AbortSignal;
+  validateProfile?: (config: typeof import("./owner-contract.js").ownerInputs.apply_execution_profile._output.config) => Promise<string|null> }): RunOwnerCommand {
   const { pipeline, cache, marks, controls, auditPath, signal } = options;
   const { positions, audit } = pipeline;
-  return async ({ id, actor, action, worker_session_id }) => {
+  return async ({ id, actor, action, worker_session_id, grant }) => {
     const { live } = pipeline;
     const command = action.command;
-    const coordinator = { request_id: id, actor };
-    const existing = ownerEvidence(await readJournal(auditPath, true), coordinator);
+    const coordinator = { request_id: id, actor, grant };
+    const journal = await readJournal(auditPath, true);
+    const existing = ownerEvidence(journal, coordinator);
+    if (command.name === "manage_lifecycle") return controls.lifecycleGap(
+      {id,actor,at:0,request:"",grant,action}, positions, () => live?.reconcile() ?? Promise.resolve(), () => live?.pendingCount?.() ?? 0);
+    if (command.name === "cancel_intent") {
+      const target = command.input.intent_request_id;
+      const evidence = ownerEvidence(journal,{...coordinator,request_id:target});
+      if ((evidence.intent && !(evidence.settled?.status === "failed" && !evidence.txHash)) || evidence.result) return "intent_already_executing_or_settled";
+      return await controls.cancellable(target,coordinator,evidence.settled?.status === "failed" && !evidence.txHash) ? null : "intent_not_cancellable";
+    }
     // A durable result can precede the control receipt at a crash boundary.
     if (existing.result || existing.intent || existing.exit) return null;
+    if (command.name === "apply_execution_profile") {
+      if (!options.validateProfile) return "execution_profiles_unconfigured";
+      if (controls.liveExecutionEnabled || positions.count || live?.pendingCount?.()) return "profile_change_requires_disarmed_flat_settled_worker";
+      return options.validateProfile(command.input.config);
+    }
     if (command.name === "reconcile_transactions") {
       const pending_before = live?.pendingCount?.() ?? 0;
       await live?.reconcile();
@@ -38,7 +53,7 @@ export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; ma
         if (cache.isRejected(identity)) return "cached_rug_fail";
         if (pipeline.mode && !pipeline.mode.chain.enabledChains.includes(identity.chain)) return "chain_disabled";
         const outcome = await runCandidate(cache.read(identity), {
-          ...pipeline, call: localAgent, signal, rejectRecon: target => cache.reject(target),
+          ...pipeline, call: localAgent, signal, entriesBlocked: () => controls.paused || !controls.ownerExitAllowed(coordinator), rejectRecon: target => cache.reject(target),
         }, undefined, { sizeCents: command.input.size_cents, coordinator });
         if (outcome !== "skipped" || live?.hasRequest?.(id)) return null;
         const skipped = (await readJournal(auditPath, true)).findLast(row =>
@@ -69,6 +84,16 @@ export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; ma
         return null;
       }
       const position = findPosition(command.input.run_id);
+      if (command.name === "partial_exit") {
+        if (!live || !position.live_amount) return "partial_exit_requires_live_solana_position";
+        const from = Date.now();
+        const mark = marketMarkSchema.parse(await marks.mark(position,signal));
+        const slip = (await pipeline.riskConfig?.())?.max_slippage_bps ?? 0;
+        const closed = await live.exit(position,mark.price_usd,slip,"manual",
+          () => !signal.aborted && Date.now()-from < 15000 && controls.ownerExitAllowed(coordinator),
+          coordinator,command.input.amount_bps);
+        return closed || live.hasRequest?.(id) ? null : "partial_exit_not_submitted";
+      }
       const key = tradeKey(position);
       if (controls.ownerExits.has(key)) return "position_close_already_requested";
       if (liveMode && (!position.live_amount || position.chain !== live?.chain)) return "live_position_required";

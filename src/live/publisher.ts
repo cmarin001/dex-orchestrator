@@ -30,8 +30,8 @@ export function liveViews(events: readonly JournalEvent[], now = Date.now()): Li
           size_usd: position.cost_cents / 100, tx_hash: null });
         fills.set(key, marks);
       }
-      if (isClose(event.status)) open.delete(tradeKey(position));
-      else if (policy) open.set(tradeKey(position), { chain, token, pair, policy, entry_at: policy.entry_at,
+      if (isClose(event.status) && !event.remaining_position) open.delete(tradeKey(position));
+      else if (!isClose(event.status) && policy) open.set(tradeKey(position), { chain, token, pair, policy, entry_at: policy.entry_at,
         entry_price: policy.entry_price, active_target_bps: activeTarget(policy, now), marks, series: [],
         current_mark: null, ...exitLine(policy, now), as_of: now });
     }

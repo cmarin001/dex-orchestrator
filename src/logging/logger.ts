@@ -53,6 +53,7 @@ export async function replayPositions(path: string): Promise<Position[]> {
     if (!isFill(event.status) && !isClose(event.status)) continue;
     if (!event.position) throw new SystemError("Missing paper position");
     if (isFill(event.status)) open.set(tradeKey(event.position), event.position);
+    else if (event.remaining_position) open.set(tradeKey(event.position),event.remaining_position);
     else open.delete(tradeKey(event.position));
   }
   return [...open.values()];

@@ -1,6 +1,6 @@
 import type { ExecutionAttribution } from "../control/owner-contract.js";
 import type { PaperEntryReview, TradeReview } from "../decisions/paper-entry.js";
-import { reconKey } from "../cache/merge.js";
+import { reconKey, targetKey } from "../cache/merge.js";
 import { earlyMomentumId } from "../../schemas/early-momentum.js";
 import { selectMomentumOffer, momentumExitPolicy } from "../strategies/early-momentum/entry.js";
 import { liquidationValue, quoteCosts } from "../strategies/early-momentum/quotes.js";
@@ -224,6 +224,7 @@ export async function runCandidate(input: Merged, dependencies: Pipeline, ranked
     return skip("executor_rejected");
   }
   if (!fresh() || signal?.aborted) return skip("expired_before_fill");
+  const signalAllowed = strategy ? dependencies.mode?.plane.signalPermission(targetKey(identity)) : undefined;
   if (dependencies.mode && strategy && !await dependencies.mode.authorize(input,strategy)) return skip("awaiting_strategy_or_approval");
 
   const latestRisk=await dependencies.riskSnapshot?.();
@@ -251,7 +252,7 @@ export async function runCandidate(input: Merged, dependencies: Pipeline, ranked
   }
 
   if (dependencies.deployment?.paused()) return skip("deployment_paused");
-  if (dependencies.entriesBlocked?.()) return skip("entries_paused");
+  if (dependencies.entriesBlocked?.() || signalAllowed?.() === false) return skip("entries_paused");
 
   const costs = dependencies.live || offer ? undefined : dependencies.paperCosts;
   const entryPrice = offer ? costCents/100/offer.buy.tokenAmount : costs ? paperEntry(costCents,quote.value,input.expected_slippage_bps,costs) : quote.value;
@@ -265,7 +266,7 @@ export async function runCandidate(input: Merged, dependencies: Pipeline, ranked
     const authorization=latestRisk && dependencies.riskSnapshot ? {
       revision:latestRisk.revision,
       current:async()=> (await dependencies.riskSnapshot!()).revision===latestRisk.revision &&
-        !signal?.aborted && !dependencies.entriesBlocked?.() && !dependencies.deployment?.paused() &&
+        !signal?.aborted && signalAllowed?.() !== false && !dependencies.entriesBlocked?.() && !dependencies.deployment?.paused() &&
         (jevDeadline===undefined || (now()<jevDeadline && dependencies.mode?.allowsJevTrading()===true)),
     } : undefined;
     const confirmed = await dependencies.live.enter(identity,costCents,quote.value,

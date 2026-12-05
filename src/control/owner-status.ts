@@ -23,7 +23,7 @@ export function ownerEvidence(events: readonly JournalEvent[], coordinator: Exec
   const tx = intent && events.findLast(event => event.stage === "wallet" &&
     walletAttempt.safeParse(event.detail).data?.run_id === intent.identity?.run_id);
   const attempt = walletAttempt.safeParse(tx?.detail).data;
-  const closedElsewhere = exit?.position && events.some(event => event.position && isClose(event.status) &&
+  const closedElsewhere = exit?.position && events.some(event => event.position && isClose(event.status) && !event.remaining_position &&
     tradeKey(event.position) === tradeKey(exit.position!));
   return { intent, result, exit, settled, closedElsewhere, txHash: attempt?.event === "signed" ? attempt.identifier.id : null };
 }

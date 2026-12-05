@@ -149,7 +149,10 @@ export function createDashboardApi(options: { token?: string; jwt?: ReturnType<t
     const open = new Map<string, number>();
     for (const e of journal) {
       if (isFill(e.status) && e.position) open.set(tradeKey(e.position), e.position.cost_cents);
-      if (isClose(e.status) && e.position) open.delete(tradeKey(e.position));
+      if (isClose(e.status) && e.position) {
+        if (e.remaining_position) open.set(tradeKey(e.position),e.remaining_position.cost_cents);
+        else open.delete(tradeKey(e.position));
+      }
     }
     const last = journal.findLast(event => event.stage === "equity-curve" && event.status === "ok");
     const published = equityCurveSchema.safeParse(last?.detail);

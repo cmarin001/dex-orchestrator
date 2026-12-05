@@ -3,9 +3,10 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { isAuthorized } from "../dashboard-api/auth.js";
 import type { ControlService } from "../control/service.js";
 import { failureKind, log } from "../logging/operational.js";
+import type { OwnerGrant } from "../control/owner-grant.js";
 import { createMcp } from "./tools.js";
 
-export function createMcpHttp(control: ControlService, token: string, actor: string, allowedHosts: string[], readOnly = false, owner = false) {
+export function createMcpHttp(control: ControlService, token: string, actor: string, allowedHosts: string[], readOnly = false, owner = false, ownerGrant?: OwnerGrant) {
   if (owner && (readOnly || !/^[!-~]{32,256}$/.test(token))) throw new Error("HERMES_OWNER_MCP_TOKEN is required");
   if (!token.trim() && !readOnly) throw new Error("DASHBOARD_API_TOKEN is required");
   return createServer(async (req, res) => {
@@ -18,7 +19,9 @@ export function createMcpHttp(control: ControlService, token: string, actor: str
       res.writeHead(401,{"WWW-Authenticate":"Bearer"}).end(); return;
     }
     if (req.method !== "POST") { res.writeHead(405,{Allow:"POST"}).end(); return; }
-    const server = createMcp(control,actor,readOnly,undefined,owner);
+    const binding = owner ? ownerGrant?.bind(token) : undefined;
+    if (owner && !binding) { res.writeHead(403).end(); return; }
+    const server = createMcp(control,actor,readOnly,undefined,owner,binding);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator:undefined, enableJsonResponse:true });
     res.once("close", () => { void server.close(); });
     try {

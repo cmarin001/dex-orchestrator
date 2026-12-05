@@ -1,4 +1,6 @@
+import { executionLimits,profileId } from "../../schemas/execution-profile.js";
 import { PublicKey } from "@solana/web3.js";
+import { grantBinding } from "./owner-grant.js";
 import { z } from "zod";
 import { normalizeAddress, targetSchema } from "../../schemas/common.js";
 
@@ -14,7 +16,13 @@ const target = targetSchema.refine(value => {
 const fields = { request_id: ownerRequestId };
 const entry = { target, size_cents: z.number().int().positive().safe() };
 const position = { run_id: z.string().min(1).max(200) };
+export const lifecycleAction = z.enum(["emergency_stop","recover_emergency","flatten","recover_flatten",
+  "disarm_signer","rearm_signer","trip_breaker","reset_breaker","reconcile_resume"]);
 export const ownerInputs = {
+  manage_lifecycle: z.strictObject({...fields, action:lifecycleAction}),
+  apply_execution_profile: z.strictObject({...fields,config:z.strictObject({profile_id:profileId,limits:executionLimits.optional()})}),
+  partial_exit: z.strictObject({...fields,...position, amount_bps:z.number().int().min(1).max(9999)}),
+  cancel_intent: z.strictObject({...fields, intent_request_id: ownerRequestId}),
   request_quote: z.strictObject({
     ...fields, side: z.enum(["entry", "exit"]), target: target.optional(),
     size_cents: entry.size_cents.optional(), run_id: position.run_id.optional(),
@@ -29,6 +37,10 @@ export const ownerInputs = {
 } as const;
 export type OwnerCommandName = keyof typeof ownerInputs;
 export const ownerAction = z.discriminatedUnion("name", [
+  z.strictObject({name:z.literal("manage_lifecycle"),input:ownerInputs.manage_lifecycle}),
+  z.strictObject({name:z.literal("apply_execution_profile"),input:ownerInputs.apply_execution_profile}),
+  z.strictObject({name:z.literal("partial_exit"),input:ownerInputs.partial_exit}),
+  z.strictObject({name:z.literal("cancel_intent"),input:ownerInputs.cancel_intent}),
   z.strictObject({ name: z.literal("request_quote"), input: ownerInputs.request_quote }),
   z.strictObject({ name: z.literal("submit_entry_swap"), input: ownerInputs.submit_entry_swap }),
   z.strictObject({ name: z.literal("submit_exit_swap"), input: ownerInputs.submit_exit_swap }),
@@ -37,5 +49,5 @@ export const ownerAction = z.discriminatedUnion("name", [
   z.strictObject({ name: z.literal("set_watch_target"), input: ownerInputs.set_watch_target }),
   z.strictObject({ name: z.literal("remove_watch_target"), input: ownerInputs.remove_watch_target }),
 ]);
-export const executionAttribution = z.strictObject({ request_id: ownerRequestId, actor: z.string().min(1) });
+export const executionAttribution = z.strictObject({ request_id: ownerRequestId, parent_request_id:ownerRequestId.optional(), actor: z.string().min(1), grant:grantBinding.optional() });
 export type ExecutionAttribution = z.infer<typeof executionAttribution>;

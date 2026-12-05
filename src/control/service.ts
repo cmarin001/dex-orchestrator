@@ -1,3 +1,4 @@
+import type { GrantBinding } from "./owner-grant.js";
 import { isFill, isClose } from "../logging/types.js";
 import { randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
@@ -17,7 +18,7 @@ import { createPhase3Api } from "./phase3.js";
 import { HarnessGrants } from "../harness/policy.js";
 import { SafetyGate } from "./safety.js";
 import { AmbiguousRun, chainQuery, chains, deskTradeQuery, deskTrades, entityEvents, entityId, funnel, performance, rangeQuery, tradePage, tradeQuery } from "./entity-reads.js";
-import { ownerAction, type OwnerCommandName } from "./owner-contract.js";
+import { executionAttribution, ownerAction, type OwnerCommandName } from "./owner-contract.js";
 import { ownerEvidence } from "./owner-status.js";
 import { targetKey, reconKey } from "../cache/merge.js";
 import { walletOverview } from "../dashboard-api/wallets.js";
@@ -36,7 +37,12 @@ function openPositions(events: JournalEvent[]) {
   for (const e of events) {
     if (e.position && isFill(e.status)) positions.set(tradeKey(e.position),
       { position: e.position, opened: Date.parse(e.at), mark: null });
-    if (e.position && isClose(e.status)) positions.delete(tradeKey(e.position));
+    if (e.position && isClose(e.status)) {
+      if (e.remaining_position) {
+        const previous = positions.get(tradeKey(e.position));
+        positions.set(tradeKey(e.position),{position:e.remaining_position,opened:previous?.opened ?? Date.parse(e.at),mark:previous?.mark ?? null});
+      } else positions.delete(tradeKey(e.position));
+    }
     if (e.stage === "position_mark" && e.identity && e.status === "ok") {
       const p = positions.get(tradeKey(e.identity));
       const mark = chartPointSchema.safeParse(e.detail);
@@ -99,7 +105,7 @@ export function createControl(options: { auditPath: string; riskPath: string; in
     if (!options.events) await access(options.auditPath);
     return events();
   }
-  async function submit(type: Control, raw: unknown, actor: string) {
+  async function submit(type: Control, raw: unknown, actor: string, grant?: GrantBinding) {
     const { request_id = randomUUID(), ...body } = controlInputs[type].parse(raw);
     const session = type === "live-execution" && liveExecutionInput.parse(raw).enabled
       ? workerSession(await events()).id : undefined;
@@ -127,11 +133,16 @@ export function createControl(options: { auditPath: string; riskPath: string; in
           return {type, position:{run_id,chain,token,pair}};
         }
       }
-    }, session);
+    }, session, grant);
     return { receipt: await commandReceipt(command, events, created), created };
   }
   return {
     phase3,
+    async ownerRuntime() {
+      const journal = await events();
+      const profile = journal.findLast(event=>event.stage==="worker_profile_loaded" && event.status==="ok");
+      return {execution_mode:executionMode(journal), profile:profile?.detail ?? null, status:await this.status()};
+    },
     wallets,
     async watchlist() {
       const journal = await events();
@@ -157,12 +168,12 @@ export function createControl(options: { auditPath: string; riskPath: string; in
       }
       return { items: [...targets.values()], rejected: [...rejected.values()] };
     },
-    async submitOwner(name: OwnerCommandName, raw: unknown, actor: string) {
+    async submitOwner(name: OwnerCommandName, raw: unknown, actor: string, grant?: GrantBinding) {
       const owner = ownerAction.parse({ name, input: raw });
       const journal = await events();
       const session = owner.name === "submit_entry_swap" ? workerSession(journal).id : undefined;
       const { command, created } = await inbox.submit(owner.input.request_id, actor, JSON.stringify(owner),
-        async () => ({type:"owner",command:owner}), session);
+        async () => ({type:"owner",command:owner}), session, grant);
       return commandReceipt(command, events, created);
     },
     async ownerExecution(raw: unknown, actor: string) {
@@ -173,10 +184,28 @@ export function createControl(options: { auditPath: string; riskPath: string; in
       const receipt = await commandReceipt(command, async () => journal);
       const evidence = ownerEvidence(journal, { request_id, actor });
       const { result, intent, settled, exit, closedElsewhere, txHash } = evidence;
-      const state = settled?.status ?? (result?.stage === "owner_quote" ? "quoted" : result?.stage === "owner_reconcile" ? "reconciled" : result?.status) ??
+      if (command.action.command.name === "apply_execution_profile" && receipt.state === "applied") {
+        const loaded = journal.findLast(event=>event.stage==="worker_profile_loaded" &&
+          z.object({request_id:z.string()}).safeParse(event.detail).data?.request_id===request_id);
+        return {request_id,actor,state:loaded ? "profile_loaded" : "restart_pending",result:loaded?.detail ?? null,gaps:[]};
+      }
+      if (command.action.command.name === "manage_lifecycle") {
+        const controlState = journal.findLast(event=>event.stage==="worker_control_state" &&
+          z.object({request_id:z.string()}).safeParse(event.detail).data?.request_id===request_id);
+        const children = journal.flatMap(event => {
+          if (event.stage !== "live_intent") return [];
+          const attribution = z.object({coordinator:executionAttribution}).safeParse(event.detail).data?.coordinator;
+          if (!attribution || attribution.parent_request_id!==request_id) return [];
+          const child = ownerEvidence(journal,attribution);
+          return [{request_id:attribution.request_id,tx_hash:child.txHash,state:child.settled?.status ?? "pending_reconciliation"}];
+        });
+        return { ...receipt,result:controlState?.detail ?? null,children };
+      }
+      const state = settled?.remaining_position ? "partial_close" : settled?.status ?? (result?.stage === "owner_quote" ? "quoted" : result?.stage === "owner_reconcile" ? "reconciled" : result?.status) ??
         (intent ? "pending_reconciliation" : exit ? closedElsewhere ? "closed_elsewhere" : "awaiting_exit" : receipt.state);
       return { request_id, actor, command: command.action.command.name, state, tx_hash: txHash,
         gaps: settled?.gaps ?? result?.gaps ?? receipt.gaps,
+        remaining_position: settled?.remaining_position ?? null,
         result: result?.detail ?? settled?.detail ?? null,
         position_run_id: result?.position?.run_id ?? settled?.position?.run_id ?? exit?.position?.run_id ?? null };
     },
@@ -251,18 +280,26 @@ export function createControl(options: { auditPath: string; riskPath: string; in
       const modeAction = lastMode ? commandSchema.parse(lastMode.detail).action : undefined;
       const operatingMode = modeAction?.type === "phase3" && modeAction.command.type === "mode"
         ? modeAction.command.config.mode : modeConfigSchema.parse({mode: process.env.OPERATING_MODE || undefined}).mode;
-      const signer_state = safety.state();
+      const runtimeSchema = z.object({session_id:z.string(),signer_state:z.enum(["normal","reduce_only","disarmed"]),
+        entries_paused:z.boolean(),exits_paused:z.boolean(),live_execution_enabled:z.boolean(),breaker_tripped:z.boolean(),
+        stops:z.array(z.string())});
+      const runtime = runtimeSchema.safeParse(journal.findLast((row,index)=>index>session.index &&
+        (row.stage==="worker_control_state" || row.stage==="worker_lifecycle"))?.detail).data;
+      const independentSafety = safety.state();
+      const signer_state = independentSafety === "disarmed" || runtime?.signer_state === "disarmed" ? "disarmed" :
+        independentSafety === "reduce_only" || runtime?.signer_state === "reduce_only" ? "reduce_only" : "normal";
       return { signer_state, loop_state: state, last_cycle_at: cycle?.at ?? null,
-        exits_paused: !!exitMarker && commandSchema.parse(exitMarker.detail).action.type === "exits/pause",
+        exits_paused: runtime?.exits_paused ?? (!!exitMarker && commandSchema.parse(exitMarker.detail).action.type === "exits/pause"),
         operating_mode: operatingMode, cycle_duration_ms: detail?.duration_ms ?? null,
         loop_interval_sec: detail?.loop_interval_sec ?? (options.deployHealth ? options.deployHealth.intervalMs / 1000 : null),
         exposure_usd: positions.reduce((sum, row) => sum + row.position.cost_cents, 0) / 100,
         daily_pnl_usd: dailyPnl / 100,
-        breaker_open: (detail?.breaker_until ?? 0) > Date.now(),
+        breaker_open: runtime?.breaker_tripped === true || (detail?.breaker_until ?? 0) > Date.now(),
+        delegated_stops: runtime?.stops ?? [],
         breaker_until: detail?.breaker_until ?? null,
-        entries_paused: signer_state !== "normal" || (!!marker && commandSchema.parse(marker.detail).action.type === "pause"),
+        entries_paused: signer_state !== "normal" || (runtime?.entries_paused ?? (!!marker && commandSchema.parse(marker.detail).action.type === "pause")),
         execution_mode: mode,
-        live_execution_enabled: signer_state === "normal" && mode === "live" && armApplies && (liveAction?.type === "live-execution" && liveAction.enabled === true),
+        live_execution_enabled: signer_state === "normal" && mode === "live" && armApplies && (runtime?.live_execution_enabled ?? (liveAction?.type === "live-execution" && liveAction.enabled === true)),
         open_positions: positions.length, current_equity: equity?.equity_usd ?? null,
         drawdown_pct: equity?.drawdown_pct ?? null };
     },
@@ -333,8 +370,8 @@ export function createControl(options: { auditPath: string; riskPath: string; in
     },
     risk,
     submitCommand: submit,
-    async submit(type: Control, raw: unknown, actor: string) {
-      return (await submit(type, raw, actor)).receipt;
+    async submit(type: Control, raw: unknown, actor: string, grant?: GrantBinding) {
+      return (await submit(type, raw, actor, grant)).receipt;
     },
     async receipt(raw: unknown, actor: string) {
       const { request_id } = receiptInput.parse(raw);

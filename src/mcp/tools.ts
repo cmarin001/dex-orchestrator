@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import type { GrantBinding } from "../control/owner-grant.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ZodObject } from "zod";
 import { empty, ControlConflict, receiptInput } from "../control/commands.js";
@@ -12,7 +14,7 @@ import { checkGrants, discoverCapabilities, grantInput, modelReadAllowed, toolPo
 import { liveViews } from "../live/publisher.js";
 import { failureKind, log } from "../logging/operational.js";
 
-export function createMcp(control: ControlService, actor: string, readOnly = false, harness?: { grants: Grants }, owner = false) {
+export function createMcp(control: ControlService, actor: string, readOnly = false, harness?: { grants: Grants }, owner = false, grant?: GrantBinding) {
   const server = new McpServer({ name:"dex-orchestrator", version:"1.0.0" });
   const matrix: { tool: string; access: "read" | "write"; path: string }[] = [];
   function tool(name: string, description: string, inputSchema: ZodObject, readOnlyHint: boolean,
@@ -74,7 +76,7 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
     ["reject_token","reject","Queue a permanent block on new paper entries for a token and chain."],
   ] as const;
   for (const [name, type, description] of controls) {
-    tool(name, description, controlInputs[type], false, input => control.submit(type,input,actor), "/api/v1/controls/" + type);
+    tool(name, description, controlInputs[type], false, input => control.submit(type,input,actor,grant), "/api/v1/controls/" + type);
   }
   const reads = [
     ["get_providers","providers"],["list_strategies","strategies"],["get_mode","mode"],
@@ -95,10 +97,14 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
   for (const name of Object.keys(changes) as Change[]) {
     // The worker applies these on the next cycle. Approvals cannot directly submit a trade.
     tool(name,"Queue "+name.replaceAll("_"," ")+" for the next worker cycle.",changes[name].schema,false,
-      raw=>control.phase3.mutate(name,raw,actor), phase3Writes.filter(([, change])=>change===name).map(([path])=>"/api/v1"+path).join(", "));
+      raw=>control.phase3.mutate(name,raw,actor,grant), phase3Writes.filter(([, change])=>change===name).map(([path])=>"/api/v1"+path).join(", "));
   }
   if (owner && !readOnly && !harness) {
     const descriptions: Record<OwnerCommandName, string> = {
+      manage_lifecycle: "Apply or reverse a delegated engine stop after the worker checks its safety state.",
+      apply_execution_profile: "Apply an owner-provisioned profile and limits revision with a controlled worker restart.",
+      partial_exit: "Close a fraction of a tracked Solana position in integer basis points.",
+      cancel_intent: "Cancel a queued or provably unbroadcast request under this grant.",
       request_quote: "Request an entry or exit quote. Paper marks are indicative. Poll get_execution_status for the result.",
       submit_entry_swap: "Submit an exact USD-cent spot entry size through the worker. No strategy signal required.",
       submit_exit_swap: "Request a full spot exit from a tracked position. Poll status for settlement.",
@@ -108,13 +114,15 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
       remove_watch_target: "Remove a watched target. An open position can still require market monitoring.",
     };
     for (const name of Object.keys(ownerInputs) as OwnerCommandName[]) {
-      tool(name, descriptions[name], ownerInputs[name], false, raw => control.submitOwner(name, raw, actor),
+      tool(name, descriptions[name], ownerInputs[name], false, raw => control.submitOwner(name, raw, actor,grant),
         "owner inbox → worker");
     }
     for (const action of safetyActions) {
       const schema = action === "disarm-signer" ? disarmInput : safetyInput;
       tool(action.replaceAll("-", "_"), "Activate " + action + " on the shared worker safety gate.", schema, false,
-        raw => control.safety.activate(action, actor, schema.parse(raw).request_id), "/api/v1/controls/" + action);
+        raw => control.submitOwner("manage_lifecycle", {
+          request_id:schema.parse(raw).request_id ?? randomUUID(),action:action.replaceAll("-","_"),
+        },actor,grant), "/api/v1/controls/" + action);
     }
     tool("get_execution_status", "Read the durable result and transaction status for an owner request.", receiptInput, true,
       async raw => {
@@ -137,8 +145,9 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
       await control.harnessGrants.replace(actor, parsed.grants);
       return parsed;
     }, "/permissions");
-    tool("get_owner_parity", "List tools registered for this owner profile and their underlying paths.", empty, true,
-      async () => ({items:matrix}), "MCP registration");
+    tool("get_owner_runtime", "Read loaded execution profile, effective limits and runtime state.", empty, true, () => control.ownerRuntime(), "worker profile journal");
+    tool("get_owner_parity", "Locate the outcome matrix and list registered routes for this profile.", empty, true,
+      async () => ({outcome_matrix:"docs/hermes-owner-outcomes.md",items:matrix}), "MCP registration");
   }
   if (!harness) server.registerResource("audit journal", "audit://journal", {mimeType:"application/json",description:"Read-only audit tail."},
     async uri => ({contents:[{uri:uri.href,mimeType:"application/json",text:JSON.stringify(await control.audit({limit:50}))}]}));
