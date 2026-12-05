@@ -37,9 +37,11 @@ function lane(chain: "ethereum" | "polygon", positions: Positions, equity: Equit
   let signCount = 0;
   let providerCount = 0;
   let malformed = false;
+  let allowedSettler: Hex = venue;
   let pendingLogs: ReturnType<typeof transfer>[] = [];
   const included = new Map<Hex, ReturnType<typeof transfer>[]>();
   const rpc = {
+    readContract:async({args}:{args:bigint[]})=>{assert.deepEqual(args,[2n]);return allowedSettler;},
     getChainId:async()=>{if (unavailable) throw new Error("rpc timeout"); return chainId;},
     call:async()=>undefined, estimateGas:async()=>100n,
     estimateFeesPerGas:async()=>({maxFeePerGas:2n,maxPriorityFeePerGas:1n}),
@@ -51,7 +53,7 @@ function lane(chain: "ethereum" | "polygon", positions: Positions, equity: Equit
       throw new Error("broadcast acknowledgement lost");
     },
     getTransactionReceipt:async({hash}:{hash:Hex})=> included.has(hash) ?
-      {blockNumber:20n,blockHash:"canonical",status:"success",gasUsed:100n,effectiveGasPrice:2n,logs:included.get(hash)} : undefined,
+      {transactionHash:hash,blockNumber:20n,blockHash:"canonical",status:"success",gasUsed:100n,effectiveGasPrice:2n,logs:included.get(hash)} : undefined,
     getBlockNumber:async()=>height,
     getBlock:async()=>({hash:canonical ? "canonical" : "orphan"}),
   };
@@ -81,7 +83,7 @@ function lane(chain: "ethereum" | "polygon", positions: Positions, equity: Equit
   const identity = {chain, token, pair,run_id:"same-signal"};
   return {create,identity,journal,setChain:(id:number)=>{chainId=id;},setUnavailable:(value:boolean)=>{unavailable=value;},
     setCanonical:()=>{canonical=true;},advance:()=>{height++;},malform:()=>{malformed=true;},providerCount:()=>providerCount,
-    sends:()=>sendCount};
+    setSettler:(address:Hex)=>{allowedSettler=address;},sends:()=>sendCount};
 }
 
 test("two EVM networks quote and settle with separate RPC and replay, even with identical asset addresses",async()=>{
@@ -126,6 +128,8 @@ test("two EVM networks quote and settle with separate RPC and replay, even with 
     assert.equal(current.sends(),2);
     assert.deepEqual(current.journal.filter(row=>row.stage==="live_settled").map(row=>row.status),["live_fill","live_close"]);
   }
+  ethereum.setSettler(pair);
+  await assert.rejects(ethereum.create().quote!(entry,75),/QUOTE_MISMATCH/);
   polygon.malform();
   await assert.rejects(polygon.create().quote!(entry,75),/QUOTE_MISMATCH/);
   assert.equal(positions.count,0);

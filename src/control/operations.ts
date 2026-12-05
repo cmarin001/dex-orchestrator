@@ -89,7 +89,7 @@ export function controlOperations(control:ControlService, actor:string, owner:bo
       configure_jev: "Revise Jev trading or paper review policy, or toggle a provisioned shadow profile. Changes apply after worker reload.",
       manage_lifecycle: "Apply or reverse a delegated engine stop after the worker checks its safety state.",
       apply_execution_profile: "Apply an owner-provisioned profile and limits revision with a controlled worker restart.",
-      partial_exit: "Close a fraction of a tracked Solana position in integer basis points.",
+      partial_exit: "Close a fraction of a supported tracked live position in integer basis points.",
       cancel_intent: "Cancel a queued or provably unbroadcast request under this grant.",
       request_quote: "Request an entry or exit quote. Paper marks are indicative. Poll get_execution_status for the result.",
       submit_entry_swap: "Submit an exact USD-cent spot entry size through the worker. No strategy signal required.",

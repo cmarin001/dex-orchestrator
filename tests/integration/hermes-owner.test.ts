@@ -49,7 +49,7 @@ const token = "fixture-bearer-owner-01234567890123456789";
 const address = (seed: number) => Keypair.fromSeed(new Uint8Array(32).fill(seed)).publicKey.toBase58();
 const solana = {chain:"solana",token:address(1),pair:address(2)} as const;
 
-async function fixture(t:TestContext, target: Target, startDisabled = false) {
+async function fixture(t:TestContext, target: Target, startDisabled = false, liveConfigured = target.chain === "solana") {
   const dir = await mkdtemp(join(tmpdir(), "hermes-owner-"));
   t.after(() => rm(dir, {recursive:true,force:true}));
   const paths = {auditPath:join(dir,"audit.jsonl"),riskPath:join(dir,"risk.jsonl"),inboxPath:join(dir,"inbox")};
@@ -103,14 +103,13 @@ async function fixture(t:TestContext, target: Target, startDisabled = false) {
   }
   async function worker(authority:{permits:OwnerGrant["permits"]}=grant) {
     const journal = await readJournal(paths.auditPath);
-    const liveConfigured = target.chain === "solana";
     const sessionId = randomUUID();
     const positions = new Positions();
     const settings = await initialSettings({});
     if (liveConfigured) {
       const limits = settings.chain.memecoinFilters.base!;
-      settings.chain = { ...settings.chain, enabledChains:["solana"],perChainCapitalPct:{solana:1},
-        assetClasses:{solana:["memecoin"]},memecoinFilters:{solana:limits} };
+      settings.chain = { ...settings.chain, enabledChains:[target.chain],perChainCapitalPct:{[target.chain]:1},
+        assetClasses:{[target.chain]:["memecoin"]},memecoinFilters:{[target.chain]:limits} };
     }
     const registry = new Registry();
     await registry.reload();
@@ -851,13 +850,13 @@ function delegateRegistryForWorker(registry:DelegateRegistry) {
 }
 
 async function browserWalkthrough(f:Awaited<ReturnType<typeof fixture>>,w:Awaited<ReturnType<Awaited<ReturnType<typeof fixture>>["worker"]>>,
-  api:string,token:string,legacy:string) {
+  api:string,token:string,legacy:string,target:Target = solana) {
   const password = "fixture-operator-password";
   const filename = (name:string)=>join(f.dir,name);
   const browserFixture = filename("browser-fixture.json");
   await Promise.all([
     writeFile(filename("password"),password),writeFile(filename("session"),"fixture-session-signing-secret-0123456789"),
-    writeFile(filename("owner"),token),writeFile(browserFixture,JSON.stringify({password,risk:config,target:solana})),
+    writeFile(filename("owner"),token),writeFile(browserFixture,JSON.stringify({password,risk:config,target})),
   ]);
   const checkout = process.env.OWNER_APP_CHECKOUT!;
   const web = spawn("npm",["run","dev","--","--host","127.0.0.1"],{cwd:checkout,detached:true,stdio:"inherit",env:{...process.env,
@@ -923,3 +922,78 @@ test("a configured EVM quote reaches the same durable receipt from owner REST an
   assert.equal(rows.length,2);
   assert.ok(rows.every(row=>JSON.stringify(row.detail).includes("fixture-evm")));
 });
+
+for (const chain of ["ethereum","polygon"] as const) {
+  test(chain + " owner REST and delegated MCP share live entry, partial exit, and close with a mock signer", {timeout:60_000}, async t=>{
+    const target = {...base,chain};
+    const f = await fixture(t,target,false,true);
+    await f.audit({stage:"execution_mode",status:"ok",detail:{mode:"live",chain},gaps:[]});
+    const w = await f.worker();
+    const {controls,pipeline,positions,journal} = w;
+    const stable = "0x00000000000000000000000000000000000000ff";
+    const wallet = {...caps,chain,per_trade_limit_cents:200,daily_limit_cents:1_000};
+    let sends = 0;
+    const signer = createSigner({
+      chain,address:async()=>stable,
+      quote:async request=>({...request,provider:"fixture",amount_out:"50",min_amount_out:"49",retrieved_at:Date.now()}),
+      prepare:async intent=>({simulation:{ok:true,max_fee_native:"1"},
+        sign:async()=>({id:intent.run_id,bytes:Buffer.from(intent.run_id)})}),
+      broadcast:async bytes=>{sends++;return Buffer.from(bytes).toString();},
+      receipt:async(intent,{id})=>({chain,status:"confirmed",tx_hash:id,amount_in:intent.amount_in,
+        amount_out:intent.reduce_only ? String(BigInt(intent.amount_in)*20_000n) : "50"}),
+    },wallet,f.audit,journal,noWait,intent=>
+      intent.reduce_only ? controls.liveExitEnabled : controls.liveExecutionEnabled,()=>controls.safety.state());
+    pipeline.live = createLiveExecution({config:wallet,signer,positions,equity:pipeline.equity,
+      enabled:()=>controls.liveExecutionEnabled,exitAllowed:()=>controls.liveExitEnabled,
+      ownerAllowed:request=>controls.ownerExitAllowed(request),audit:f.audit,journal,
+      stable,stableDecimals:6,usdPerUnit:1,decimals:new Map([[target.token.toLowerCase(),2]])});
+    const ownerToken = "evm-live-owner-fixture-no-secrets-12345";
+    const delegates = new DelegateRegistry(join(f.dir,"evm-execution-delegates.json"),"fixture");
+    const rest = createDashboardApi({...f.paths,initialCents:100_000,token:"fixture-read",engineAccess:{token:ownerToken,delegates}});
+    async function restCommand(operation:string,input:Record<string,unknown>) {
+      const result = await rest.request("/api/v1/control/operations/"+operation,{method:"POST",headers:{
+        authorization:"Bearer "+ownerToken,"content-type":"application/json",
+      },body:JSON.stringify(input)});
+      assert.ok(result.ok,await result.clone().text());
+      return result.json();
+    }
+    const stopped = new AbortController();
+    const watcher = watchPositions(positions,pipeline.equity,f.audit,stopped.signal,localAgent,10,controls.exits,
+      pipeline.live,async()=>100,pipeline.mode,()=>false,()=>false,f.marks,undefined,undefined,
+      controls.ownerExits,request=>controls.ownerExitAllowed(request));
+    try {
+      for (const [surface, call] of [["rest",restCommand],["mcp",f.call]] as const) {
+        await call("update_risk",{request_id:surface+"-risk",config});
+        await call("set_live_execution",{request_id:surface+"-arm",enabled:true});
+        await w.drain();
+        assert.equal(controls.liveExecutionEnabled,true);
+        await call("submit_entry_swap",{request_id:surface+"-entry",target,size_cents:100});
+        await w.drain();
+        const opened = await call("get_execution_status",{request_id:surface+"-entry"});
+        assert.equal(opened.state,"live_fill",JSON.stringify(opened));
+        const run_id = opened.position_run_id;
+        await call("partial_exit",{request_id:surface+"-partial",run_id,amount_bps:4000});
+        await w.drain();
+        assert.equal(positions.list()[0]?.live_amount,"30");
+        await call("close_position",{request_id:surface+"-close",run_id});
+        await w.drain();
+        for (let attempt=0;positions.count && attempt<100;attempt++) await sleep(15);
+        assert.equal((await call("get_execution_status",{request_id:surface+"-close"})).state,"live_close");
+      }
+      assert.equal(sends,6);
+      const events = (await readJournal(f.paths.auditPath)).filter(row=>row.stage==="live_settled");
+      assert.deepEqual(events.map(row=>row.status),["live_fill","live_close","live_close","live_fill","live_close","live_close"]);
+      if (process.env.OWNER_APP_CHECKOUT && process.env.OWNER_APP_EVM_BROWSER_CHAIN === chain) {
+        const server = serve({fetch:rest.fetch,port:0,hostname:"127.0.0.1"});
+        t.after(()=>server.close());
+        if (!server.listening) await once(server,"listening");
+        const address = server.address();
+        assert.ok(address && typeof address === "object");
+        await browserWalkthrough(f,w,"http://127.0.0.1:"+address.port,ownerToken,"fixture-read",target);
+      }
+    } finally {
+      stopped.abort();
+      await watcher;
+    }
+  });
+}

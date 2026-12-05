@@ -14,12 +14,13 @@ test("an EVM revert prevents signing, and an ambiguous send keeps the same ID af
   const chain = mockChain();
   function mockChain() {
     return {
+      readContract:async()=>address,
       getChainId:async()=>1, call:async()=>{flow.push("simulate");if(reverts)throw new Error("revert");},
       estimateGas:async()=>100n, estimateFeesPerGas:async()=>({maxFeePerGas:1n,maxPriorityFeePerGas:1n}),
       getTransactionCount:async (args: {blockTag:string})=>{assert.equal(args.blockTag,"pending");return 1;},
       sendRawTransaction:async()=>{flow.push("broadcast");assert.equal((journal.at(-1)?.detail as {event:string}).event,"signed");throw new Error("timeout");},
       getTransaction:async()=>undefined,
-      getTransactionReceipt:async()=> included ? {blockNumber:1n,blockHash:"hash",status:"reverted",gasUsed:1n,effectiveGasPrice:1n} : undefined,
+      getTransactionReceipt:async({hash}:{hash:string})=> included ? {transactionHash:hash,blockNumber:1n,blockHash:"hash",status:"reverted",gasUsed:1n,effectiveGasPrice:1n} : undefined,
       getBlockNumber:async()=>2n, getBlock:async()=>({hash:"hash"}),
     };
   }
@@ -59,6 +60,7 @@ test("EVM replacement preserves nonce and calldata and reconciles the original a
   const selected: {nonce?:number; data?:string; maxFeePerGas?:bigint; maxPriorityFeePerGas?:bigint}[] = [];
   let included = false;
   const chain = {
+    readContract:async()=>account,
     getChainId:async()=>1, call:async()=>undefined, estimateGas:async()=>100n,
     estimateFeesPerGas:async()=>({maxFeePerGas:2n,maxPriorityFeePerGas:1n}),
     getTransactionCount:async()=>7,
@@ -66,7 +68,7 @@ test("EVM replacement preserves nonce and calldata and reconciles the original a
       nonce:7,input:calldata,value:0n,chainId:1,gas:120n,maxFeePerGas:2n,maxPriorityFeePerGas:1n}),
     sendRawTransaction:async({serializedTransaction}:{serializedTransaction:`0x${string}`})=>keccak256(serializedTransaction),
     getTransactionReceipt:async({hash}:{hash:string})=>included && hash===original
-      ? {blockNumber:1n,blockHash:"hash",status:"reverted",gasUsed:1n,effectiveGasPrice:1n}
+      ? {transactionHash:hash,blockNumber:1n,blockHash:"hash",status:"reverted",gasUsed:1n,effectiveGasPrice:1n}
       : undefined,
     getBlockNumber:async()=>2n,getBlock:async()=>({hash:"hash"}),
   };

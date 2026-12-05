@@ -11,6 +11,8 @@ import type { ChainAdapter } from "../../execution/chain-adapter.js";
 export { networks } from "./evm-networks.js";
 export const allowanceHolder = "0x0000000000001fF3684f28c67538d4D072C22734";
 export const allowanceAbi = parseAbi(["function exec(address operator,address token,uint256 amount,address target,bytes data) payable returns (bytes)"]);
+const settlerRegistry = "0x00000000000004533Fe15556B1E086BB1A72cEae";
+const settlerRegistryAbi = parseAbi(["function ownerOf(uint256 feature) view returns (address)"]);
 export const settlerAbi = parseAbi(["function execute((address recipient,address buyToken,uint256 minAmountOut) slippage,bytes[] actions,bytes32 zid) payable returns (bool)"]);
 const amount = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
 const positiveAmount = amount.refine(value => value !== "0");
@@ -30,16 +32,19 @@ export function evmAdapter(config: WalletConfig, key: EvmKey, apiKey: string, re
   const client = makeClient({chain,transport:http(config.rpc_url,{retryCount:0,timeout:10_000})});
   const relay = config.mev_protection ? makeClient({chain,transport:http("https://rpc.flashbots.net",{retryCount:0,timeout:10_000})}) : client;
   const chainId = config.chain;
-  function bindCalldata(intent: { token_in: string; token_out: string; amount_in: string; min_amount_out: string }, calldata: Hex) {
+  async function bindCalldata(intent: { token_in: string; token_out: string; amount_in: string; min_amount_out: string }, calldata: Hex) {
     const sellToken = getAddress(intent.token_in);
     const buyToken = getAddress(intent.token_out);
-      try {
-        const {args:[operator,token,inAmount,target,data]} = decodeFunctionData({abi:allowanceAbi,data:calldata});
-        const {args:[minimum,actions]} = decodeFunctionData({abi:settlerAbi,data});
-        if (operator !== target || getAddress(token) !== sellToken || inAmount !== BigInt(intent.amount_in) ||
-            getAddress(minimum.recipient) !== getAddress(key.address) || getAddress(minimum.buyToken) !== buyToken ||
-            minimum.minAmountOut < BigInt(intent.min_amount_out) || !actions.length) throw new Error();
-      } catch { throw new Error("QUOTE_MISMATCH"); }
+    try {
+      const {args:[operator,token,inAmount,target,data]} = decodeFunctionData({abi:allowanceAbi,data:calldata});
+      const {args:[minimum,actions]} = decodeFunctionData({abi:settlerAbi,data});
+      if (operator !== target || getAddress(token) !== sellToken || inAmount !== BigInt(intent.amount_in) ||
+          getAddress(minimum.recipient) !== getAddress(key.address) || getAddress(minimum.buyToken) !== buyToken ||
+          minimum.minAmountOut < BigInt(intent.min_amount_out) || !actions.length) throw new Error();
+      // The 0x registry's current taker Settler is authoritative for new signatures.
+      const current = await client.readContract({address:settlerRegistry,abi:settlerRegistryAbi,functionName:"ownerOf",args:[2n]});
+      if (getAddress(target) !== getAddress(current)) throw new Error();
+    } catch { throw new Error("QUOTE_MISMATCH"); }
   }
   function sign(tx: TransactionSerializableEIP1559) {
     return async () => {
@@ -75,7 +80,7 @@ export function evmAdapter(config: WalletConfig, key: EvmKey, apiKey: string, re
     if (getAddress(q.sellToken) !== sellToken || getAddress(q.buyToken) !== buyToken ||
         q.sellAmount !== sellAmount || (minimum && BigInt(q.minBuyAmount) < BigInt(minimum)) ||
         to !== getAddress(allowanceHolder) || BigInt(q.transaction.value) !== 0n) throw new Error("QUOTE_MISMATCH");
-    bindCalldata({...input,min_amount_out:q.minBuyAmount},q.transaction.data);
+    await bindCalldata({...input,min_amount_out:q.minBuyAmount},q.transaction.data);
     return {body,q,to};
   }
   return {
@@ -110,7 +115,7 @@ export function evmAdapter(config: WalletConfig, key: EvmKey, apiKey: string, re
           getAddress(old.from) !== key.address || old.value !== 0n ||
           old.chainId !== chain.id || old.maxFeePerGas === undefined || old.maxPriorityFeePerGas === undefined) return null;
       if (await client.getTransactionCount({address:key.address,blockTag:"latest"}) !== old.nonce) return null;
-      bindCalldata(intent,old.input);
+      await bindCalldata(intent,old.input);
       const call = {account:key.address,to:old.to,data:old.input,value:0n};
       try { await client.call(call); } catch { return null; }
       const market = await client.estimateFeesPerGas({type:"eip1559"});
@@ -132,7 +137,7 @@ export function evmAdapter(config: WalletConfig, key: EvmKey, apiKey: string, re
       const pending = {chain:chainId,tx_hash,status:"pending"} as const;
       await requireChain();
       const rc = await client.getTransactionReceipt({hash:tx_hash}).catch(() => undefined);
-      if (!rc) return pending;
+      if (!rc || rc.transactionHash.toLowerCase() !== tx_hash.toLowerCase()) return pending;
       const height = await client.getBlockNumber({cacheTime:0});
       if (height - rc.blockNumber + 1n < BigInt(config.confirmations ?? network.minimumConfirmations)) return pending;
       const block = await client.getBlock({blockNumber:rc.blockNumber});
