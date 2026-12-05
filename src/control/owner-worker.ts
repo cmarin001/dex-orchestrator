@@ -95,7 +95,8 @@ export function ownerWorker(options: { pipeline: Pipeline; cache: ReconStore; ma
         return closed || live.hasRequest?.(id) ? null : "partial_exit_not_submitted";
       }
       const key = tradeKey(position);
-      if (controls.ownerExits.has(key)) return "position_close_already_requested";
+      const existingExit = controls.ownerExits.get(key);
+      if (existingExit && controls.ownerExitAllowed(existingExit)) return "position_close_already_requested";
       if (liveMode && (!position.live_amount || position.chain !== live?.chain)) return "live_position_required";
       await audit({ stage:"owner_exit_requested", status:"ok", gaps:[], position, detail:coordinator });
       if (positions.get(position)?.run_id === position.run_id) controls.ownerExits.set(key, coordinator);

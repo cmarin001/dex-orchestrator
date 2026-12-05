@@ -9,7 +9,9 @@ import { dashboardAuthMode } from "../dashboard-api/jwt.js";
 
 const env = process.env;
 const authMode = dashboardAuthMode(env.DASHBOARD_AUTH_MODE);
+const grant = env.MCP_PROFILE === "hermes-owner" ? configuredOwnerGrant(env) : undefined;
 const control = createControl({
+  ownerGrant:grant,
   auditPath:env.AUDIT_PATH ?? "data/audit.jsonl",
   riskPath:env.RISK_CONFIG_PATH ?? "data/risk-config.jsonl",
   inboxPath:env.CONTROL_INBOX_PATH,
@@ -27,7 +29,6 @@ if (process.argv.includes("--http")) {
     const token = await secretText(env,"HERMES_OWNER_MCP_TOKEN") ?? "";
     const legacyToken = await secretText(env,"DASHBOARD_API_TOKEN");
     if (token === legacyToken) throw new Error("hermes-owner requires a dedicated credential");
-    const grant = configuredOwnerGrant(env);
     if (!grant) throw new Error("HERMES_OWNER_GRANT_CONFIGURATION_REQUIRED");
     createMcpHttp(control,token,ownerActor,hosts,false,true,grant).listen(port,host);
   } else createMcpHttp(control,authMode === "auth0" ? "" : await secretText(env,"DASHBOARD_API_TOKEN") ?? "",actor,hosts,authMode !== "legacy").listen(port,host);

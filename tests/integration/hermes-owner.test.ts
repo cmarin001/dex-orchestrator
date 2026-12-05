@@ -45,7 +45,7 @@ const token = "fixture-bearer-owner-01234567890123456789";
 const address = (seed: number) => Keypair.fromSeed(new Uint8Array(32).fill(seed)).publicKey.toBase58();
 const solana = {chain:"solana",token:address(1),pair:address(2)} as const;
 
-async function fixture(t:TestContext, target: Target) {
+async function fixture(t:TestContext, target: Target, startDisabled = false) {
   const dir = await mkdtemp(join(tmpdir(), "hermes-owner-"));
   t.after(() => rm(dir, {recursive:true,force:true}));
   const paths = {auditPath:join(dir,"audit.jsonl"),riskPath:join(dir,"risk.jsonl"),inboxPath:join(dir,"inbox")};
@@ -68,9 +68,14 @@ async function fixture(t:TestContext, target: Target) {
   });
   const grantPath = join(dir,"grant.json");
   const binding = {id:randomUUID(),environment:"isolated-test"};
-  await writeFile(grantPath,JSON.stringify({...binding,token_sha256:createHash("sha256").update(token).digest("hex")}));
+  if (!startDisabled) await writeFile(grantPath,JSON.stringify({
+    ...binding,enabled:true,token_sha256:createHash("sha256").update(token).digest("hex"),
+  }));
+  const switchAccess = (action:string) => promisify(execFile)(process.execPath, ["--import","tsx","scripts/hermes-access.ts",action],{
+    env:{HERMES_OWNER_GRANT_FILE:grantPath,HERMES_OWNER_ENVIRONMENT:binding.environment,HERMES_OWNER_MCP_TOKEN:token},
+  });
   const grant = new OwnerGrant(grantPath,binding.environment);
-  const control = createControl(paths);
+  const control = createControl({...paths,ownerGrant:grant});
   const hosts: string[] = [];
   const server = createMcpHttp(control, token, "hermes-owner", hosts, false, true,grant).listen(0, "127.0.0.1");
   t.after(() => server.close());
@@ -80,6 +85,11 @@ async function fixture(t:TestContext, target: Target) {
   const url = new URL("http://127.0.0.1:" + bound.port + "/mcp");
   hosts.push(url.host);
   const client = new Client({name:"hermes-compatible-test",version:"1.0.0"});
+  if (startDisabled) {
+    assert.equal((await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token}})).status,403);
+    assert.match((await switchAccess("status")).stdout,/OFF/);
+    await switchAccess("on");
+  }
   await client.connect(new StreamableHTTPClientTransport(url, {requestInit:{headers:{Authorization:"Bearer " + token}}}));
   t.after(() => client.close());
   async function call(name:string, args:Record<string,unknown> = {}) {
@@ -111,7 +121,7 @@ async function fixture(t:TestContext, target: Target) {
     const runOwner = ownerWorker({pipeline,cache,marks,controls,auditPath:paths.auditPath,signal:abort.signal});
     return {pipeline,controls,journal,positions,drain:() => controls.drain(positions,runOwner)};
   }
-  return {paths,control,worker,audit,abort,marks,call,client,url,dir,grantPath,binding};
+  return {paths,control,worker,audit,abort,marks,call,client,url,dir,grantPath,binding,grant,switchAccess};
 }
 
 test("authenticated MCP executes paper entry and full close, and publishes parity from registrations", async t => {
@@ -127,7 +137,7 @@ test("authenticated MCP executes paper entry and full close, and publishes parit
     assert.ok(listed.includes(command),command);
   }
   for (const path of Object.keys(controlInputs)) {
-    assert.ok(items.some(row => row.path === "/api/v1/controls/" + path), path);
+    assert.ok(items.some(row => row.path.split(", ").includes("/api/v1/controls/" + path)), path);
   }
   assert.equal((await f.call("update_risk",{request_id:"configuration",config})).state,"queued");
   await worker.drain();
@@ -148,6 +158,10 @@ test("authenticated MCP executes paper entry and full close, and publishes parit
   assert.equal(fill.state,"paper_fill");
   assert.equal(fill.position_run_id,"owner-paper-buy");
   assert.equal((await f.call("submit_entry_swap",entry)).state,"applied");
+  assert.equal((await f.call("get_equity_summary")).committed_cents,100);
+  const matchingView = await f.call("get_live_view",{token:base.token});
+  assert.equal((matchingView.items as object[]).length,1);
+  assert.deepEqual((await f.call("get_live_view",{token:"unknown"})).items,[]);
   assert.ok((await f.client.callTool({name:"submit_entry_swap",arguments:{...entry,size_cents:101}})).isError);
   await f.call("close_position",{request_id:"paper-close",run_id:fill.position_run_id});
   await worker.drain();
@@ -167,6 +181,13 @@ test("authenticated MCP executes paper entry and full close, and publishes parit
   assert.equal(journal.filter(e=>e.status==="paper_fill").length,1);
   assert.equal(journal.filter(e=>e.status==="paper_close").length,1);
   assert.equal(worker.positions.count,0);
+  assert.equal((await f.call("get_equity_summary")).committed_cents,0);
+  const reads = await f.call("get_journal",{run_id:"owner-paper-buy"});
+  for (const status of ["paper_fill","paper_close"]) {
+    assert.ok((reads.items as {status:string}[]).some(row=>row.status===status));
+  }
+  const tradeProjection = await f.call("list_legacy_trades",{token:base.token});
+  assert.deepEqual((tradeProjection.items as {run_id:string}[]).map(row=>row.run_id),["owner-paper-buy"]);
   for (const event of journal.filter(e=>e.status==="paper_fill" || e.status==="paper_close")) {
     assert.equal((event.detail as {coordinator:{actor:string}}).coordinator.actor,"hermes-owner");
   }
@@ -269,7 +290,7 @@ test("old MCP profiles cannot call Hermes owner commands", async t => {
     try {
       const tools = (await client.listTools()).tools;
       for (const name of [...Object.keys(ownerInputs), ...safetyActions.map(action=>action.replaceAll("-","_")),
-        "get_execution_status", "get_owner_parity"]) {
+        "get_execution_status", "get_owner_parity", "get_journal", "get_equity_summary", "list_legacy_trades"]) {
         assert.ok(!tools.some(tool=>tool.name === name));
         assert.ok((await client.callTool({name})).isError);
       }
@@ -458,10 +479,10 @@ test("revocation while the signer prepares or signs an MCP intent prevents broad
     const adapter: ChainAdapter = {
       chain:"solana",address:async()=>address(8),
       prepare:async () => {
-        if (phase==="prepare") await rm(f.grantPath);
+        if (phase==="prepare") await f.switchAccess("off");
         return {simulation:{ok:true,max_fee_native:"1"},sign:async()=>{
           signatures++;
-          if (phase==="sign") await rm(f.grantPath);
+          if (phase==="sign") await f.switchAccess("off");
           return {id:"fixture-id",bytes:Uint8Array.of(1)};
         }};
       },
@@ -523,4 +544,123 @@ test("the restarted worker reconciles an already-broadcast swap under a revoked 
   assert.equal(restarted.positions.count,1);
   assert.equal(broadcasts,1);
   assert.equal((await readJournal(f.paths.auditPath)).filter(row=>row.status==="live_fill").length,1);
+});
+
+test("isolated staging uses one runtime switch for MCP access, drops old work and reconciles sent swaps", async t => {
+  const f = await fixture(t,solana,true);
+  await f.audit({stage:"execution_mode",status:"ok",detail:{mode:"live",chain:"solana"},gaps:[]});
+  const firstGrant = f.grant.bind(token);
+  assert.ok(firstGrant);
+  await f.switchAccess("on");
+  assert.deepEqual(f.grant.bind(token),firstGrant);
+  let confirmed = false;
+  let broadcasts = 0;
+  let signatures = 0;
+  const adapter: ChainAdapter = {
+    chain:"solana",address:async()=>address(9),
+    prepare:async intent=>({simulation:{ok:true,max_fee_native:"1"},
+      sign:async()=>{signatures++;return {id:intent.run_id,bytes:Buffer.from(intent.run_id)};}}),
+    broadcast:async bytes=>{broadcasts++;return Buffer.from(bytes).toString();},
+    receipt:async(intent,{id})=>confirmed
+      ? {chain:"solana",status:"confirmed",tx_hash:id,amount_in:intent.amount_in,
+        amount_out:intent.reduce_only ? String(BigInt(intent.amount_in)*20000n) : "50"}
+      : {chain:"solana",status:"pending",tx_hash:id},
+  };
+  async function runtime() {
+    const w = await f.worker();
+    const policy = {...caps,chain:"solana" as const,daily_limit_cents:1000};
+    const signer = createSigner(adapter,policy,f.audit,w.journal,noWait,
+      intent=>intent.reduce_only ? w.controls.liveExitEnabled : w.controls.liveExecutionEnabled,()=>w.controls.signerState);
+    w.pipeline.live = createLiveExecution({config:policy,signer,audit:f.audit,journal:w.journal,positions:w.positions,
+      equity:w.pipeline.equity,stable:address(4),stableDecimals:6,usdPerUnit:1,
+      decimals:new Map([[solana.token,2]]),enabled:()=>w.controls.liveExecutionEnabled,
+      exitAllowed:()=>w.controls.liveExitEnabled,ownerAllowed:r=>w.controls.ownerExitAllowed(r)});
+    return w;
+  }
+  const live = await runtime();
+  assert.equal((await f.call("get_status")).live_execution_enabled,false);
+  assert.equal(broadcasts,0);
+  await f.call("update_risk",{request_id:"switch-risk",config});
+  await f.call("set_live_execution",{request_id:"switch-arm",enabled:true});
+  await live.drain();
+  assert.equal(live.controls.liveExecutionEnabled,true);
+  assert.deepEqual((await f.call("get_risk")).config,config);
+  const entry = (request_id:string) => ({request_id,target:solana,size_cents:100});
+  await f.call("submit_entry_swap",entry("already-sent"));
+  await live.drain();
+  assert.equal((await f.call("get_execution_status",{request_id:"already-sent"})).state,"pending_reconciliation");
+  assert.equal(broadcasts,1);
+  await f.call("submit_entry_swap",entry("queued-before-off"));
+  await f.switchAccess("off");
+  assert.equal(live.controls.liveExecutionEnabled,false);
+  assert.equal(f.grant.bind(token),undefined);
+  const rpc = async (method:string, params?:object) => fetch(f.url,{
+    method:"POST",headers:{Authorization:"Bearer "+token,Accept:"application/json, text/event-stream",
+      "Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),
+  });
+  for (const [method,params] of [
+    ["tools/list",{}],["resources/read",{uri:"audit://journal"}],
+    ["tools/call",{name:"get_status",arguments:{}}],
+    ["tools/call",{name:"submit_entry_swap",arguments:entry("submitted-off")}],
+  ] as const) assert.equal((await rpc(method,params)).status,403,method);
+
+  // Leave the old command in the inbox until after ON, so it cannot pass merely
+  // because a worker happened to drain while access was OFF.
+  const restarted = await runtime();
+  confirmed = true;
+  await restarted.pipeline.live!.reconcile();
+  assert.equal(restarted.positions.count,1);
+  assert.equal(signatures,1);
+  assert.equal(broadcasts,1);
+  await f.switchAccess("on");
+  assert.notEqual(f.grant.bind(token)?.id,firstGrant.id);
+  assert.equal((await f.call("get_status")).live_execution_enabled,false);
+  await live.drain();
+  assert.equal(live.controls.liveExecutionEnabled,false,"ON must not revive the old worker's arm");
+  assert.deepEqual((await f.call("get_execution_status",{request_id:"queued-before-off"})).gaps,["owner_grant_inactive"]);
+  assert.ok((await f.client.callTool({name:"submit_entry_swap",arguments:entry("queued-before-off")})).isError);
+  assert.equal(signatures,1);
+  assert.equal(broadcasts,1);
+  assert.equal((await f.call("get_execution_status",{request_id:"already-sent"})).state,"live_fill");
+  await f.call("set_live_execution",{request_id:"new-arm",enabled:true});
+  await f.call("partial_exit",{request_id:"new-exit",run_id:"owner-already-sent",amount_bps:5000});
+  await restarted.drain();
+  assert.equal(restarted.controls.liveExecutionEnabled,true);
+  assert.equal((await f.call("get_execution_status",{request_id:"new-exit"})).state,"partial_close");
+  assert.equal(broadcasts,2);
+});
+
+test("an MCP read in progress cannot return data after OFF then ON", async t => {
+  const f = await fixture(t,base);
+  let markStarted!: () => void;
+  let finishRead!: () => void;
+  const started = new Promise<void>(resolve=>{markStarted=resolve;});
+  const done = new Promise<void>(resolve=>{finishRead=resolve;});
+  const control = createControl({...f.paths,ownerGrant:f.grant,events:async()=>{
+    markStarted();
+    await done;
+    return [];
+  }});
+  const hosts:string[] = [];
+  const server = createMcpHttp(control,token,"hermes-owner",hosts,false,true,f.grant).listen(0,"127.0.0.1");
+  t.after(()=>server.close());
+  await once(server,"listening");
+  const bound = server.address();
+  assert.ok(bound && typeof bound === "object");
+  const url = new URL("http://127.0.0.1:"+bound.port+"/mcp");
+  hosts.push(url.host);
+  const client = new Client({name:"switch-read-fixture",version:"1.0.0"});
+  await client.connect(new StreamableHTTPClientTransport(url,{requestInit:{headers:{Authorization:"Bearer "+token}}}));
+  t.after(()=>client.close());
+  const response = client.callTool({name:"get_status",arguments:{}}).then(
+    result=>({result}), error=>({error}),
+  );
+  try {
+    await started;
+    await f.switchAccess("off");
+    await f.switchAccess("on");
+  } finally { finishRead(); }
+  const outcome = await response;
+  assert.ok("result" in outcome ? outcome.result.isError : /Hermes access is disabled/.test(String(outcome.error)));
+  assert.equal((await client.callTool({name:"get_status",arguments:{}})).isError,undefined);
 });

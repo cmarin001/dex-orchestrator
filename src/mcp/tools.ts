@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { GrantBinding } from "../control/owner-grant.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ZodObject } from "zod";
+import { z, type ZodObject } from "zod";
 import { empty, ControlConflict, receiptInput } from "../control/commands.js";
-import { auditQuery, controlInputs, type ControlService } from "../control/service.js";
-import { entityRoutes } from "../control/entity-reads.js";
+import { auditQuery, controlInputs, journalQuery, type ControlService } from "../control/service.js";
+import { entityRoutes, tradeQuery } from "../control/entity-reads.js";
 import { changes, input, phase3Writes, type Change } from "../control/phase3.js";
 import { reflectionCatalog } from "../introspection/catalog.generated.js";
 import { reflect, reflectionInput, reflectionToolName } from "../introspection/reflection.js";
@@ -14,7 +14,7 @@ import { checkGrants, discoverCapabilities, grantInput, modelReadAllowed, toolPo
 import { liveViews } from "../live/publisher.js";
 import { failureKind, log } from "../logging/operational.js";
 
-export function createMcp(control: ControlService, actor: string, readOnly = false, harness?: { grants: Grants }, owner = false, grant?: GrantBinding) {
+export function createMcp(control: ControlService, actor: string, readOnly = false, harness?: { grants: Grants }, owner = false, grant?: GrantBinding, allowed = () => true) {
   const server = new McpServer({ name:"dex-orchestrator", version:"1.0.0" });
   const matrix: { tool: string; access: "read" | "write"; path: string }[] = [];
   function tool(name: string, description: string, inputSchema: ZodObject, readOnlyHint: boolean,
@@ -31,7 +31,9 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
         return { isError: true, content: [{ type: "text", text: "Tool unavailable for this profile" }] };
       }
       try {
+        if (!allowed()) throw new ControlConflict("Hermes access is disabled");
         const result = await call(input);
+        if (!allowed()) throw new ControlConflict("Hermes access is disabled");
         return { structuredContent:result, content:[{type:"text",text:JSON.stringify(result)}] };
       } catch (error) {
         const message = error instanceof ControlConflict ? error.message : "Control data unavailable";
@@ -64,7 +66,7 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
   tool("get_equity","Read published paper equity, drawdown and recent history.",empty,true,control.equity,"/api/v1/equity");
   tool("get_recent_audit","Read paginated paper audit events.",auditQuery,true,control.audit,"/api/v1/audit");
   tool("get_candidates","Read the last scan and watched targets.",empty,true,control.candidates,"/api/v1/candidates");
-  tool("get_risk","Read the current risk configuration.",empty,true,control.risk,"/api/v1/risk");
+  tool("get_risk","Read the current risk configuration.",empty,true,control.risk,"/api/v1/risk, /risk-config");
   const controls = [
     ["set_live_execution","live-execution","Queue a switch for new live entries on a configured live worker. Protective exits and reconciliation remain eligible."],
     ["pause_entries","pause","Queue a pause of new paper entries. Exits continue."],
@@ -76,7 +78,7 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
     ["reject_token","reject","Queue a permanent block on new paper entries for a token and chain."],
   ] as const;
   for (const [name, type, description] of controls) {
-    tool(name, description, controlInputs[type], false, input => control.submit(type,input,actor,grant), "/api/v1/controls/" + type);
+    tool(name, description, controlInputs[type], false, input => control.submit(type,input,actor,grant), "/api/v1/controls/" + type + (type === "risk" ? ", /risk-config" : ""));
   }
   const reads = [
     ["get_providers","providers"],["list_strategies","strategies"],["get_mode","mode"],
@@ -130,11 +132,18 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
         if (!result) throw new ControlConflict("Execution request not found");
         return result;
       }, "owner journal");
+    tool("get_journal", "Read worker journal entries filtered by run and date.", journalQuery, true, control.journal, "/journal");
+    tool("get_equity_summary", "Read equity and committed and realized cents from the worker journal.", empty, true, control.equitySummary, "/equity");
+    tool("list_legacy_trades", "Read the time- and token-filtered closed trade projection.", tradeQuery, true, control.legacyTrades, "/trades");
     tool("get_watchlist", "Read configured watch targets and journaled token rejections.", empty, true, control.watchlist, "worker configuration");
-    tool("get_live_view", "Read the current trade and market views projected from the audit journal.", empty, true,
-      async () => ({ items:liveViews(await control.readEvents()) }), "/live-view");
+    const liveViewInput = z.strictObject({token:z.string().optional()});
+    tool("get_live_view", "Read the current trade and market views projected from the audit journal.", liveViewInput, true,
+      async raw => {
+        const {token} = liveViewInput.parse(raw);
+        return {items:liveViews(await control.readEvents()).filter(view=>!token || view.token === token)};
+      }, "/live-view");
     tool("get_wallets", "Read public wallet addresses and configured balance observations.", empty, true, control.wallets, "/api/v1/wallets");
-    tool("get_health", "Read worker health and mode.", empty, true, control.health, "/api/v1/health");
+    tool("get_health", "Read worker health and mode.", empty, true, control.health, "/api/v1/health, /health");
     tool("get_system_health", "Read worker lifecycle, cycle latencies and journal health.", empty, true, control.systemHealth, "/api/v1/system/health");
     tool("get_harness_capabilities", "Read the authenticated actor's harness tool policy.", empty, true,
       async () => ({tools:discoverCapabilities(await control.harnessGrants.read(actor))}), "/harness/capabilities");
@@ -150,6 +159,11 @@ export function createMcp(control: ControlService, actor: string, readOnly = fal
       async () => ({outcome_matrix:"docs/hermes-owner-outcomes.md",items:matrix}), "MCP registration");
   }
   if (!harness) server.registerResource("audit journal", "audit://journal", {mimeType:"application/json",description:"Read-only audit tail."},
-    async uri => ({contents:[{uri:uri.href,mimeType:"application/json",text:JSON.stringify(await control.audit({limit:50}))}]}));
+    async uri => {
+      if (!allowed()) throw new ControlConflict("Hermes access is disabled");
+      const result = await control.audit({limit:50});
+      if (!allowed()) throw new ControlConflict("Hermes access is disabled");
+      return {contents:[{uri:uri.href,mimeType:"application/json",text:JSON.stringify(result)}]};
+    });
   return server;
 }

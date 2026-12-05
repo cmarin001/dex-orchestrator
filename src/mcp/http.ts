@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { isJSONRPCResultResponse } from "@modelcontextprotocol/sdk/types.js";
 import { isAuthorized } from "../dashboard-api/auth.js";
 import type { ControlService } from "../control/service.js";
 import { failureKind, log } from "../logging/operational.js";
@@ -21,8 +22,14 @@ export function createMcpHttp(control: ControlService, token: string, actor: str
     if (req.method !== "POST") { res.writeHead(405,{Allow:"POST"}).end(); return; }
     const binding = owner ? ownerGrant?.bind(token) : undefined;
     if (owner && !binding) { res.writeHead(403).end(); return; }
-    const server = createMcp(control,actor,readOnly,undefined,owner,binding);
+    const allowed = () => !owner || ownerGrant?.permits(binding) === true;
+    const server = createMcp(control,actor,readOnly,undefined,owner,binding,allowed);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator:undefined, enableJsonResponse:true });
+    if (owner) {
+      const send = transport.send.bind(transport);
+      transport.send = (message, options) => send(!allowed() && isJSONRPCResultResponse(message)
+        ? {jsonrpc:"2.0",id:message.id,error:{code:-32001,message:"Hermes access is disabled"}} : message,options);
+    }
     res.once("close", () => { void server.close(); });
     try {
       await server.connect(transport);

@@ -74,7 +74,7 @@ export class WorkerControls {
     if (value.name !== "manage_lifecycle") return null;
     const name = value.input.action;
     const stop = releaseOf[name];
-    if (stop && this.stops.get(stop)?.grant?.id !== command.grant?.id) return "stop_not_owned_by_grant";
+    if (stop && this.stops.get(stop)?.grant?.environment !== command.grant?.environment) return "stop_not_owned_by_grant";
     if (stop || name === "reconcile_resume") {
       if (this.safety.state() !== "normal") return "independent_owner_lockout";
       await reconcile?.();
@@ -83,7 +83,7 @@ export class WorkerControls {
       if (name === "recover_flatten" && positions.count) return "positions_still_open";
     }
     if (!stop && name !== "reconcile_resume" && this.stops.has(name) &&
-        this.stops.get(name)?.grant?.id !== command.grant?.id) return "stop_not_owned_by_grant";
+        this.stops.get(name)?.grant?.environment !== command.grant?.environment) return "stop_not_owned_by_grant";
     return null;
   }
 
@@ -112,7 +112,7 @@ export class WorkerControls {
         const name = owner.input.action;
         const released = releaseOf[name];
         if (released) this.stops.delete(released);
-        else if (name === "reconcile_resume" && command.grant) this.delegatedPauses.delete(command.grant.id);
+        else if (name === "reconcile_resume" && command.grant) this.delegatedPauses.delete(command.grant.environment);
         else if (name !== "reconcile_resume") this.stops.set(name,{request_id:command.id,actor:command.actor,grant:command.grant});
         // Clearing a full disarm still requires an explicit session arm command.
         if (name === "disarm_signer") this.liveEnabled = false;
@@ -131,14 +131,14 @@ export class WorkerControls {
     }
     if (action.type === "pause" || action.type === "resume") {
       if (command.grant) {
-        if (action.type === "pause") this.delegatedPauses.add(command.grant.id);
-        else this.delegatedPauses.delete(command.grant.id);
+        if (action.type === "pause") this.delegatedPauses.add(command.grant.environment);
+        else this.delegatedPauses.delete(command.grant.environment);
       } else this.entriesPaused = action.type === "pause";
     }
     if (action.type === "exits/pause" || action.type === "exits/resume") {
       if (command.grant) {
-        if (action.type === "exits/pause") this.delegatedExitPauses.add(command.grant.id);
-        else this.delegatedExitPauses.delete(command.grant.id);
+        if (action.type === "exits/pause") this.delegatedExitPauses.add(command.grant.environment);
+        else this.delegatedExitPauses.delete(command.grant.environment);
       } else this.discretionaryExitsPaused = action.type === "exits/pause";
     }
     if (action.type === "reject") this.cache.reject(action.target);

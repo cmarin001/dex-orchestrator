@@ -1,3 +1,4 @@
+import { configuredOwnerGrant } from "../control/owner-grant.js";
 import { serve } from "@hono/node-server";
 import { log } from "../logging/operational.js";
 import { createDashboardApi } from "./routes.js";
@@ -18,7 +19,7 @@ const jwt = mode === "legacy" ? undefined : dashboardJwt({
 });
 log("info", "dashboard.auth_configured", { reason: mode });
 const api = createDashboardApi({
-  token, jwt,
+  token, jwt, ownerGrant:configuredOwnerGrant(env),
   auditPath: process.env.AUDIT_PATH ?? "data/audit.jsonl",
   riskPath: process.env.RISK_CONFIG_PATH ?? "data/risk-config.jsonl",
   inboxPath: process.env.CONTROL_INBOX_PATH,

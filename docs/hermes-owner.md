@@ -39,10 +39,26 @@ Watch targets need market and security evidence before entry. A new target can t
 
 The worker applies the same on-line risk, chain, budget and strategy edits available to REST operators. The independent owner provisions wallet, settlement and provider credentials. The active profile and limits can be applied through MCP from the provisioned Solana profiles while the worker is flat, disarmed and settled. The worker records `profile_loaded` after reloading under the existing journal lease. A new live entry arm applies to the new worker session. Live entries can be disabled via `set_live_execution` with `enabled: false`, with protective exits still eligible. `disarm_signer` also blocks exits and requires the explicit tool input `confirmation: "DISARM"`. This acknowledgement is part of the authenticated command and requires no separate approval.
 
+## Owner access switch
+
+The switch defaults to OFF. Run these commands as the independent owner with `HERMES_OWNER_GRANT_FILE`, `HERMES_OWNER_ENVIRONMENT` and the provisioned `HERMES_OWNER_MCP_TOKEN_FILE` set.
+
+```sh
+npm run hermes:access -- status
+npm run hermes:access -- on
+npm run hermes:access -- off
+```
+
+ON exposes the registered owner surface as a unit. Both [matrices](hermes-owner-outcomes.md) document capabilities and evidence. An ON command does not arm trading, start a worker, or queue an order. Hermes can send a separate arm command using the same access without human approval. The runtime switch stays outside MCP.
+
+OFF denies MCP requests, invalidates the access epoch and its trading arm, and stops associated unbroadcast swaps. The worker continues reconciling swaps already handed to the network. The next ON creates a fresh epoch for the same credential. Queued commands and retry IDs from the revoked epoch cannot be reactivated. An applied pause or stop remains in effect until explicitly recovered. A new epoch can issue new recovery requests for the same Hermes principal, subject to independent owner locks and settlement checks.
+
+Use an owner-writable directory outside the inbox for the switch record. On Linux, an owner-controlled setgid directory with the daemons' read-only group allows atomic replacement of the group-readable record. The CLI creates an adjacent lock during updates. If an interrupted CLI invocation leaves the lock, verify that no switch command is active before removing it. Existing grant files without an explicit ON record read as OFF until the independent owner runs the new switch. Keep the active record out of backup restore procedures and use the switch to reenable it.
+
 ## Deployment runbook
 
 1. Stage the worker and dedicated MCP listener against the same `AUDIT_PATH`, `RISK_CONFIG_PATH`, and `CONTROL_INBOX_PATH`. Keep paper and live journals/inboxes separate. Confirm the service identities can read/write the required paths and keep the worker as the sole signer. Use a separate listener port if retaining a legacy MCP listener.
-2. Provision the worker grant record into a location outside the inbox that the MCP listener and worker can read and only the independent owner can edit. Set both processes to the same `HERMES_OWNER_GRANT_FILE` and `HERMES_OWNER_ENVIRONMENT`. The file contains a fresh UUID `id`, an environment label `environment`, and the lowercase SHA-256 hex digest of the exact bearer string as `token_sha256`. Provision a dedicated high-entropy bearer through the secret store as `HERMES_OWNER_MCP_TOKEN_FILE`. The MCP listener binds to loopback. For a remote Hermes client use a private forwarded connection or a TLS-terminating proxy with access restricted to the intended client. Set `MCP_ALLOWED_HOSTS` to match the request host seen by the listener. Keep the bearer out of URLs, logs and tracked files.
+2. Set the same `HERMES_OWNER_GRANT_FILE` and `HERMES_OWNER_ENVIRONMENT` on the worker and MCP listener. Set them on the dashboard API too if it reports the worker's effective arm. Provision a dedicated high-entropy bearer through the secret store as `HERMES_OWNER_MCP_TOKEN_FILE`. Keep the bearer out of URLs, logs and tracked files. The listener binds to loopback. For a remote Hermes client use a private forwarded connection or a TLS-terminating proxy restricted to the intended client. Set `MCP_ALLOWED_HOSTS` to match the host seen by the listener.
 3. Run the dedicated MCP process. Example environment, with paper paths for a staging smoke test.
 
    ```sh
@@ -66,11 +82,11 @@ The worker applies the same on-line risk, chain, budget and strategy edits avail
          Authorization: "Bearer <REDACTED_OWNER_TOKEN>"
    ```
 
-5. Check that a missing or incorrect bearer is denied, then use the authenticated client to call `get_status` and `get_owner_parity`. In staging paper, set risk or mode, watch a pool, wait for usable market and security evidence, request a quote, submit the entry and close it. Check `get_execution_status` and the audit journal with the original IDs. An accepted request or empty list of errors is insufficient to verify a fill.
+5. Verify the owner bearer receives HTTP 403 with the switch OFF. Turn the switch ON, verify invalid credentials are denied, then use the authenticated client to call `get_status` and `get_owner_parity`. In staging paper, set risk or mode, watch a pool, wait for usable market and security evidence, request a quote, submit the entry and close it. Check `get_execution_status` and the audit journal with the original IDs. An accepted request or empty list of errors is insufficient to verify a fill.
 6. A separate live commissioning would require an existing configured Solana spot worker and its normal live runbook. Verify the chain, journal, settlement token, risk revision and limits before arming. Use `set_live_execution` only when the owner intends to enable live entries for that session. After a timeout, check execution status and reconcile with the original ID before considering another order.
-7. Revoke worker access by atomically removing the grant record and syncing its parent directory. Use a new UUID and bearer for every replacement grant. Requests queued under that grant are rejected on drain. The signer rechecks grant state before signing and before broadcast. The worker continues to reconcile transactions that may have been sent. Existing durable requests and pending transactions still require review. Use the engine's emergency stop or signer-disarm controls if orders must be blocked immediately. Preserve the audit directory and reconcile any signed transactions before restarting or removing an emergency marker. An unclean live-worker exit can leave a lock file. Confirm the previous worker is stopped before following the live worker lock recovery procedure. [Live runbook](live-runbook.md)
+7. Run `npm run hermes:access -- off` to revoke access. The signer rechecks the switch before signing and before handing bytes to the network. Durable requests already sent remain in reconciliation. Preserve the audit directory. An unclean worker exit can leave a lock file. Confirm the previous worker stopped before following the live worker lock recovery procedure. [Live runbook](live-runbook.md)
 
-The integration suite uses the MCP SDK Streamable HTTP client and a Solana mock adapter. No external signer, production worker, deployed Hermes instance or real funds are required.
+The isolated staging test exercises OFF → ON → OFF → ON through the actual HTTP MCP transport, CLI, journal, worker controls, and a mock Solana signer. Run it with `node --import tsx --test --test-name-pattern="isolated staging" tests/integration/hermes-owner.test.ts`. No external signer, production worker, deployed Hermes instance or real funds are required.
 
 
 ## Provisioned live execution profiles

@@ -1,4 +1,4 @@
-import type { GrantBinding } from "./owner-grant.js";
+import type { GrantBinding, OwnerGrant } from "./owner-grant.js";
 import { isFill, isClose } from "../logging/types.js";
 import { randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
@@ -29,6 +29,7 @@ export const auditQuery = z.strictObject({
   since: z.iso.datetime({ offset: true }).optional(),
   cursor: z.coerce.number().int().nonnegative().optional(),
 });
+export const journalQuery = tradeQuery.pick({from:true,to:true,run_id:true,limit:true}).extend({limit:tradeQuery.shape.limit.removeDefault().optional()});
 export const controlInputs = { "live-execution": liveExecutionInput, pause: toggle, resume: toggle, "exits/pause": toggle, "exits/resume": toggle, risk: riskInput, exit: exitInput, reject: rejectInput };
 type Control = keyof typeof controlInputs;
 
@@ -92,7 +93,7 @@ function latencySummary(samples: number[]) {
   return { p50: percentile(.5), p95: percentile(.95), p99: percentile(.99) };
 }
 
-export function createControl(options: { auditPath: string; riskPath: string; inboxPath?: string;
+export function createControl(options: { ownerGrant?: OwnerGrant; auditPath: string; riskPath: string; inboxPath?: string;
   events?: () => Promise<JournalEvent[]>; budgetPath?:string; deployHealth?: { version: string; intervalMs: number } }) {
   const events = options.events ?? (() => readJournal(options.auditPath, true));
   const inbox = new Inbox(options.inboxPath ?? options.auditPath + ".controls");
@@ -263,7 +264,8 @@ export function createControl(options: { auditPath: string; riskPath: string; in
         commandSchema.parse(e.detail).action.type === "live-execution");
       const liveControl = liveCommand ? commandSchema.parse(liveCommand.detail) : undefined;
       const liveAction = liveControl?.action;
-      const armApplies = session.index < 0 || (session.id !== undefined && liveControl?.worker_session_id === session.id);
+      const armApplies = (session.index < 0 || (session.id !== undefined && liveControl?.worker_session_id === session.id)) &&
+        (!liveControl?.grant || options.ownerGrant?.permits(liveControl.grant) === true);
       const equity = publications(journal)[0];
       const worker = lifecycle.at(-1);
       const detail = worker && cycle && worker.at > cycle.at ? undefined : cycleData.safeParse(cycle?.detail).data;
@@ -314,6 +316,24 @@ export function createControl(options: { auditPath: string; riskPath: string; in
       if (matches.length === 0) return null;
       const position = matches[0]!;
       return { ...position, exit_policy: position.exit_policy ?? null, events: entityEvents(journal, position) };
+    },
+    async journal(raw: unknown) {
+      const {run_id,from,to,limit} = journalQuery.parse(raw);
+      const items = (await events()).filter(event => (!run_id || event.identity?.run_id === run_id) &&
+        (!from || event.at.slice(0,10) >= from) && (!to || event.at.slice(0,10) <= to));
+      return {items:(run_id && limit === undefined ? items : items.slice(-(limit ?? 50))).reverse()};
+    },
+    async equitySummary() {
+      const journal = await events();
+      const event = journal.findLast(row=>row.stage === "equity-curve" && row.status === "ok");
+      const last = equityCurveSchema.safeParse(event?.detail).data;
+      const open = openPositions(journal);
+      return {
+        current_equity:last ? Math.round(last.equity_usd * 100) : null,
+        realized_cents:projectTradeHistory(journal).reduce((sum,row)=>sum + Math.round(row.pnl_usd * 100),0),
+        open_positions:open.length,
+        committed_cents:open.reduce((sum,row)=>sum + row.position.cost_cents,0),
+      };
     },
     async legacyTrades(raw: unknown) {
       return tradePage(projectTradeHistory(await events()), tradeQuery.parse(raw));
